@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Irmandade • Jogos</title>
+<meta name="description" content="Jogos da Irmandade Conhecimento com Luz — diversão para crianças, jovens e adultos" />
+<meta name="theme-color" content="#0b0f1a" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/chama-vela.css" />
+<style>
+  :root{--fundo:#0b0f1a;--ouro:#f7d58b;--ouro-linha:rgba(201,153,63,.55);--tinta:#e9ecf5;--suave:#9aa3b8;--tech:#5fd4ff}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;color:var(--tinta);font-family:"Segoe UI",system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 80% -10%,rgba(199,125,255,.18),transparent 60%),
+      radial-gradient(900px 500px at -10% 110%,rgba(95,212,255,.12),transparent 60%),
+      var(--fundo);
+  }
+  header{max-width:1000px;margin:0 auto;padding:18px 18px 6px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .marca{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;color:var(--ouro);letter-spacing:.03em;flex:1}
+  .marca .chama-vela{--largura:22px;--altura:46px;flex:none}
+  .voltar{color:var(--tinta);text-decoration:none;border:1px solid var(--ouro-linha);border-radius:10px;padding:9px 14px;font-size:15px;background:#151b2a}
+  .voltar:hover,.voltar:focus-visible{border-color:var(--tech);outline:none;color:#fff}
+  main{max-width:1000px;margin:0 auto;padding:10px 18px 40px}
+  .intro{color:var(--suave);font-size:17px;margin:4px 0 22px;max-width:640px}
+  .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+  .jogo{
+    display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:18px;overflow:hidden;
+    background:#141a29;border:1px solid var(--ouro-linha);
+    box-shadow:0 0 0 1px rgba(0,0,0,.6),0 10px 24px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s,border-color .15s;
+  }
+  a.jogo:hover,a.jogo:focus-visible{transform:translateY(-4px);border-color:var(--ouro);outline:none;box-shadow:0 0 22px rgba(247,213,139,.25),0 14px 28px rgba(0,0,0,.45)}
+  .capa{
+    position:relative;height:170px;display:flex;align-items:flex-end;justify-content:center;gap:0;overflow:hidden;
+    background:linear-gradient(160deg,#ffd1e3 0%,#ffe7c2 55%,#d7f5ef 100%);
+  }
+  .capa img{width:84px;margin:0 -14px -38px;border-radius:9px;box-shadow:0 6px 14px rgba(92,51,23,.35)}
+  .capa img:nth-child(1){transform:rotate(-12deg)}
+  .capa img:nth-child(2){transform:translateY(-14px);z-index:1;width:96px}
+  .capa img:nth-child(3){transform:rotate(12deg)}
+  .capa.breve{background:linear-gradient(160deg,#1d2438,#121726);align-items:center;font-size:54px}
+  .info{padding:14px 16px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .info h2{margin:0;font-size:20px;color:#fff4cf}
+  .info p{margin:0;color:var(--suave);font-size:15px;line-height:1.4}
+  .selos{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+  .selo{font-size:12px;border-radius:999px;padding:3px 9px;border:1px solid var(--ouro-linha);color:var(--ouro)}
+  .selo.ok{border-color:#58d68d;color:#8ff0b5}
+  .jogo.desativado{opacity:.7}
+  footer{text-align:center;color:var(--suave);font-size:13px;padding:0 18px 26px}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">
+    <div class="chama-vela"><div class="brasa"></div><div class="lingua"></div><div class="lingua"></div><div class="lingua"></div><div class="brilho"></div></div>
+    Irmandade • Jogos
+  </div>
+  <a class="voltar" href="/portal.html">⬅️ Voltar ao Portal</a>
+</header>
+
+<main>
+  <p class="intro">Jogos para crianças, jovens e adultos se divertirem e exercitarem a mente. Escolha um jogo e boa diversão!</p>
+
+  <div class="grade">
+    <a class="jogo" href="/jogo-memoria-doce-confusao">
+      <div class="capa" aria-hidden="true">
+        <img src="/assets/img/doce-confusao/chicletina.webp" alt="" />
+        <img src="/assets/img/doce-confusao/chocoholmes.webp" alt="" />
+        <img src="/assets/img/doce-confusao/brigadeirao.webp" alt="" />
+      </div>
+      <div class="info">
+        <h2>🍬 Jogo da Memória: Doce Confusão</h2>
+        <p>Encontre os pares da turma da doceria: Brigadeirão, Chicletina, Chocoholmes e muitos outros. Três níveis de dificuldade.</p>
+        <div class="selos"><span class="selo ok">Disponível</span><span class="selo">Crianças e família</span><span class="selo">Grátis</span></div>
+      </div>
+    </a>
+
+    <div class="jogo desativado" aria-disabled="true">
+      <div class="capa breve" aria-hidden="true">🎮</div>
+      <div class="info">
+        <h2>Novos jogos em breve</h2>
+        <p>Outros jogos da Irmandade estão sendo preparados. Volte logo!</p>
+        <div class="selos"><span class="selo">Em breve</span></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>Irmandade Conhecimento com Luz</footer>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
