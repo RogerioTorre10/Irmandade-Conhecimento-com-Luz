@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Jogo do Equilíbrio • Doce Confusão</title>
+<meta name="description" content="Jogo do Equilíbrio com a turma da Doce Confusão: guie o seu personagem pela linha sem sair do traço" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+  :root{--choco:#5c3317;--choco-dk:#3b1f0d;--creme:#fff8ec;--rosa:#ff6fa5;--rosa-dk:#e2457f;--menta:#4fd1c5;--amarelo:#ffd54f;--lilas:#b388ff;--verde:#43a047}
+  *{box-sizing:border-box}
+  html{background:#ffe7c2}
+  html,body{margin:0}
+  body{
+    min-height:100vh;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--choco);
+    background:
+      radial-gradient(circle at 12% 18%,rgba(255,255,255,.55) 0 6px,transparent 7px) 0 0/90px 90px,
+      radial-gradient(circle at 60% 70%,rgba(255,213,79,.55) 0 5px,transparent 6px) 0 0/120px 120px,
+      linear-gradient(160deg,#ffd1e3 0%,#ffe7c2 50%,#d7f5ef 100%);
+    background-attachment:fixed;
+  }
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;max-width:1100px;margin:0 auto}
+  .voltar{color:var(--creme);background:var(--choco);text-decoration:none;font-weight:700;padding:9px 14px;border-radius:999px;box-shadow:0 4px 0 var(--choco-dk);font-size:15px;white-space:nowrap}
+  h1{margin:0;font-size:clamp(22px,4.6vw,38px);line-height:1.05;text-align:center;flex:1;color:var(--rosa-dk);text-shadow:2px 2px 0 #fff,4px 4px 0 rgba(92,51,23,.25)}
+  h1 small{display:block;font-size:.45em;color:var(--choco);text-shadow:none;letter-spacing:2px;text-transform:uppercase;margin-top:4px}
+  main{max-width:1100px;margin:0 auto;padding:0 12px 30px}
+  .btn-doce{font:inherit;font-weight:700;font-size:15px;cursor:pointer;border:0;border-radius:999px;padding:9px 16px;color:#fff;background:var(--rosa);box-shadow:0 4px 0 var(--rosa-dk);text-decoration:none;display:inline-block}
+  .btn-doce:active{transform:translateY(3px);box-shadow:none}
+  .btn-doce.choco{background:var(--choco);box-shadow:0 4px 0 var(--choco-dk)}
+
+  /* ---------- escolha do personagem ---------- */
+  #escolha h2{text-align:center;margin:6px 0 4px;font-size:22px}
+  #escolha p.sub{text-align:center;margin:0 0 14px;font-size:16px}
+  .turma{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;max-width:900px;margin:0 auto}
+  .pers{border:0;padding:0;background:none;cursor:pointer;border-radius:12px;transition:transform .12s}
+  .pers img{width:100%;display:block;border-radius:12px;box-shadow:0 4px 0 rgba(92,51,23,.3)}
+  .pers:hover,.pers:focus-visible{transform:translateY(-4px) rotate(-2deg);outline:none}
+  .pers:focus-visible img{box-shadow:0 0 0 4px var(--menta)}
+
+  /* ---------- jogo ---------- */
+  #jogo{display:none}
+  .painel{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;background:rgba(255,248,236,.92);border:3px solid var(--choco);border-radius:20px;padding:8px 14px;margin:0 auto 10px;box-shadow:0 5px 0 rgba(92,51,23,.25)}
+  .quem{display:flex;align-items:center;gap:8px;font-weight:700}
+  .quem .av{width:40px;height:40px;border-radius:50%;background-size:180%;background-position:50% 18%;border:3px solid var(--choco)}
+  .fases{display:flex;gap:6px}
+  .fases button{font:inherit;font-weight:700;width:34px;height:34px;border-radius:50%;border:2px solid var(--choco);background:#fff;color:var(--choco);cursor:pointer}
+  .fases button[aria-current="true"]{background:var(--rosa);color:#fff;border-color:var(--rosa-dk)}
+  .fases button:disabled{opacity:.35;cursor:not-allowed}
+  .info{font-weight:700}
+  .info b{color:var(--rosa-dk)}
+  .palco{position:relative;width:100%;border:4px solid var(--choco);border-radius:22px;overflow:hidden;background:#fffaf2;box-shadow:0 6px 0 rgba(92,51,23,.3);touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .flash{position:absolute;inset:0;pointer-events:none;background:rgba(229,57,53,.0);transition:background .15s}
+  .flash.on{background:rgba(229,57,53,.45)}
+  .luz{position:absolute;top:10px;right:12px;width:22px;height:22px;border-radius:50%;background:#7a1f1f;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);border:2px solid #3b1f0d}
+  .luz.on{background:#ff1744;box-shadow:0 0 18px 6px rgba(255,23,68,.8)}
+  .luz.ok{background:#00e676;box-shadow:0 0 14px 4px rgba(0,230,118,.6)}
+  .aviso{min-height:26px;text-align:center;font-weight:700;font-size:17px;margin:10px 0 0}
+
+  .vitoria{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(59,31,13,.55);z-index:20}
+  .vitoria.ativa{display:flex}
+  .vitoria .caixa{background:var(--creme);border:4px solid var(--choco);border-radius:26px;padding:22px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 0 rgba(92,51,23,.4);animation:pula .5s cubic-bezier(.3,1.6,.5,1)}
+  .vitoria .caixa img{width:110px;border-radius:12px;margin-top:-70px;box-shadow:0 6px 0 rgba(92,51,23,.35)}
+  .vitoria h2{margin:8px 0 6px;color:var(--rosa-dk);font-size:28px}
+  .vitoria p{margin:6px 0;font-size:17px}
+  .vitoria .acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  @keyframes pula{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .confete{position:fixed;top:-20px;width:10px;height:14px;z-index:30;pointer-events:none;border-radius:3px;animation:cai linear forwards}
+  @keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
+  footer{text-align:center;font-size:13px;opacity:.8;padding:0 14px 24px}
+  @media (max-width:560px){header{padding:8px 10px}.voltar{font-size:13px;padding:7px 11px}.painel{gap:6px 10px}}
+  @media (prefers-reduced-motion:reduce){.vitoria .caixa{animation:none}.confete{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Jogo do Equilíbrio<small>Turma da Doce Confusão</small></h1>
+  <span style="width:84px" aria-hidden="true"></span>
+</header>
+
+<main>
+  <section id="escolha">
+    <h2>Quem você vai guiar?</h2>
+    <p class="sub">Escolha um personagem e leve ele pela linha, do começo ao fim, sem sair do traço!</p>
+    <div class="turma" id="turma"></div>
+  </section>
+
+  <section id="jogo" aria-label="Percurso do jogo">
+    <div class="painel">
+      <div class="quem"><span class="av" id="av"></span><span id="nomeP"></span></div>
+      <div class="fases" id="fases" role="group" aria-label="Percursos"></div>
+      <div class="info">Tentativas: <b id="tent">0</b></div>
+      <button type="button" class="btn-doce choco" id="trocar">👥 Trocar</button>
+    </div>
+    <div class="palco" id="palco">
+      <canvas id="tela"></canvas>
+      <div class="flash" id="flash"></div>
+      <div class="luz" id="luz" aria-hidden="true"></div>
+    </div>
+    <p class="aviso" id="aviso" aria-live="polite">Coloque o dedo no círculo verde de PARTIDA.</p>
+  </section>
+</main>
+
+<div class="vitoria" id="vitoria" role="dialog" aria-modal="true" aria-labelledby="vit-titulo">
+  <div class="caixa">
+    <img id="vit-img" alt="" />
+    <h2 id="vit-titulo">🎉 Chegou!</h2>
+    <p id="vit-texto"></p>
+    <div class="acoes">
+      <button type="button" class="btn-doce" id="proxima">Próximo percurso ➜</button>
+      <button type="button" class="btn-doce choco" id="repetir">🔄 Repetir</button>
+    </div>
+  </div>
+</div>
+
+<footer>Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor.</footer>
+
+<script>
+(function () {
+  const TURMA = [
+    ["brigadeirao","Brigadeirão"],["docileidi","Docileidi"],["pacocadu","Paçocadu"],["baladeiro","Baladeiro"],
+    ["chicletina","Chicletina"],["merengudo","Merengudo"],["pirulitando","Pirulitando"],["batatadoze","Batatadoze"],
+    ["mariamolem","Mariamolem"],["marshimala","Marshimala"],["suspiriudo","Suspiriudo"],["pipocuda","Pipocuda"],
+    ["chocoholmes","Chocoholmes"],["bombucado","Bombucado"],["karolina","Karolina"],["bombozuda","Bombozuda"],
+    ["bombalhado","Bombalhado"]
+  ];
+  const IMG = (id) => `/assets/img/doce-confusao/${id}.webp`;
+
+  // Percursos num quadro de 1000 x 600. tol = metade da largura do caminho.
+  const FASES = [
+    { nome: "Ondinha", tol: 38, d: [["M",80,300],["C",250,110,400,490,550,300],["C",700,110,850,490,920,300]] },
+    { nome: "Escadinha", tol: 30, d: [["M",70,500],["L",250,500],["Q",350,500,350,400],["L",350,200],["Q",350,100,450,100],["L",600,100],["C",760,100,760,300,600,300],["Q",500,300,500,400],["Q",500,500,650,500],["L",930,500]] },
+    { nome: "Zigue-zague", tol: 25, d: [["M",60,110],["L",190,480],["L",320,110],["L",450,480],["Q",540,600,610,440],["C",690,250,580,110,760,100],["C",930,90,950,320,820,350],["Q",700,380,790,510],["L",940,510]] },
+    { nome: "Caracol", tol: 21, d: [["M",60,520],["C",60,300,260,300,260,420],["C",260,560,90,520,120,360],["C",160,140,420,120,470,300],["C",520,470,700,480,700,300],["C",700,160,560,150,580,270],["C",600,380,760,330,800,200],["C",830,100,940,90,940,220],["L",940,540]] },
+    { nome: "Desafio", tol: 17, d: [["M",50,80],["L",230,80],["C",330,80,330,250,230,250],["L",120,250],["C",30,250,30,420,130,420],["L",300,420],["Q",380,420,380,520],["L",380,540],["L",520,540],["L",520,330],["C",520,200,700,200,700,330],["L",700,420],["Q",700,520,800,520],["C",960,520,960,300,840,280],["C",740,260,760,100,880,90],["L",960,90]] }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const tela = $("tela"), ctx = tela.getContext("2d"), palco = $("palco");
+  let pers = null, avImg = new Image(), fase = 0, tent = 0, liberadas = 1;
+  let pts = [], vertical = false, esc = 1, ox = 0, oy = 0, W = 0, H = 0;
+  let estado = "parado", prog = 0, pos = null, perdeuEm = null;
+
+  try { liberadas = Math.max(1, Math.min(FASES.length, Number(localStorage.getItem("equilibrio-dc-liberadas")) || 1)); } catch (_) {}
+
+  // ---------- sons (sem arquivos: gerados na hora) ----------
+  let ac = null;
+  function som(tipo) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime;
+      const tocar = (freq, ini, dur, forma, vol) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = forma; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, t + ini); g.gain.exponentialRampToValueAtTime(0.001, t + ini + dur);
+        o.connect(g); g.connect(ac.destination); o.start(t + ini); o.stop(t + ini + dur + 0.02);
+      };
+      if (tipo === "erro") { tocar(220, 0, 0.18, "square", 0.25); tocar(160, 0.16, 0.3, "square", 0.25); }
+      if (tipo === "inicio") { tocar(660, 0, 0.1, "sine", 0.2); }
+      if (tipo === "vitoria") { [523, 659, 784, 1046].forEach((f, i) => tocar(f, i * 0.12, 0.3, "triangle", 0.25)); }
+    } catch (_) {}
+  }
+
+  // ---------- percurso: transforma os comandos em uma lista de pontos ----------
+  function amostra(d) {
+    const out = []; let cx = 0, cy = 0;
+    const push = (x, y) => { const p = out[out.length - 1]; if (!p || Math.hypot(x - p[0], y - p[1]) >= 3) out.push([x, y]); };
+    for (const c of d) {
+      if (c[0] === "M") { cx = c[1]; cy = c[2]; push(cx, cy); }
+      else if (c[0] === "L") { const n = Math.ceil(Math.hypot(c[1] - cx, c[2] - cy) / 3); for (let i = 1; i <= n; i++) push(cx + (c[1] - cx) * i / n, cy + (c[2] - cy) * i / n); cx = c[1]; cy = c[2]; }
+      else if (c[0] === "Q") { for (let i = 1; i <= 120; i++) { const t = i / 120, u = 1 - t; push(u*u*cx + 2*u*t*c[1] + t*t*c[3], u*u*cy + 2*u*t*c[2] + t*t*c[4]); } cx = c[3]; cy = c[4]; }
+      else if (c[0] === "C") { for (let i = 1; i <= 160; i++) { const t = i / 160, u = 1 - t; push(u*u*u*cx + 3*u*u*t*c[1] + 3*u*t*t*c[3] + t*t*t*c[5], u*u*u*cy + 3*u*u*t*c[2] + 3*u*t*t*c[4] + t*t*t*c[6]); } cx = c[5]; cy = c[6]; }
+    }
+    return out;
+  }
+
+  function ajusta() {
+    const larg = palco.clientWidth;
+    vertical = window.innerWidth < 700 && window.innerHeight > window.innerWidth;
+    const alturaMax = window.innerHeight - 170;
+    let h = vertical ? Math.min(larg * 1.6, Math.max(380, alturaMax)) : Math.min(larg * 0.6, Math.max(320, alturaMax));
+    palco.style.height = h + "px";
+    W = larg; H = h;
+    const dpr = window.devicePixelRatio || 1;
+    tela.width = W * dpr; tela.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const bw = vertical ? 600 : 1000, bh = vertical ? 1000 : 600;
+    esc = Math.min(W / bw, H / bh); ox = (W - bw * esc) / 2; oy = (H - bh * esc) / 2;
+    pts = amostra(FASES[fase].d).map(([x, y]) => vertical ? [ox + y * esc, oy + x * esc] : [ox + x * esc, oy + y * esc]);
+    desenha();
+  }
+  const tolPx = () => FASES[fase].tol * esc;
+
+  function caminho(cor, larg, tracejado) {
+    ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = cor; ctx.lineWidth = larg;
+    if (tracejado) ctx.setLineDash(tracejado);
+    ctx.stroke(); ctx.restore();
+  }
+
+  function desenha() {
+    ctx.clearRect(0, 0, W, H);
+    // confeitos de fundo
+    ctx.save(); ctx.globalAlpha = .25;
+    for (let i = 0; i < 40; i++) { const x = (i * 197) % W, y = (i * 131) % H; ctx.fillStyle = ["#ff6fa5", "#ffd54f", "#4fd1c5", "#b388ff"][i % 4]; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
+    ctx.restore();
+    const t = tolPx(), erro = estado === "erro";
+    caminho("rgba(92,51,23,.85)", t * 2 + 6);
+    caminho(erro ? "#ffcdd2" : "#fff3d6", t * 2);
+    caminho(erro ? "#e53935" : "#ff6fa5", Math.max(4, t * 0.35), [Math.max(6, t * .5), Math.max(6, t * .5)]);
+    // parte já percorrida
+    if (prog > 0 && !erro) {
+      ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i <= prog; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#43a047"; ctx.lineWidth = Math.max(5, t * .45); ctx.stroke(); ctx.restore();
+    }
+    // partida e chegada
+    const [sx, sy] = pts[0], [fx, fy] = pts[pts.length - 1];
+    ctx.fillStyle = "#43a047"; ctx.beginPath(); ctx.arc(sx, sy, t * 1.15, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#ffd54f"; ctx.beginPath(); ctx.arc(fx, fy, t * 1.15, 0, 7); ctx.fill(); ctx.strokeStyle = "#5c3317"; ctx.stroke();
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${Math.max(10, t * .55)}px Trebuchet MS, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("PARTIDA", sx, sy);
+    ctx.fillStyle = "#5c3317"; ctx.fillText("🏁", fx, fy);
+    // personagem
+    const [px, py] = pos || pts[0], r = Math.max(18, t * 1.25);
+    if (avImg.complete && avImg.naturalWidth) {
+      ctx.save(); ctx.beginPath(); ctx.arc(px, py - (pos ? r * .9 : 0), r, 0, 7); ctx.closePath();
+      ctx.fillStyle = "#fff"; ctx.fill(); ctx.clip();
+      const iw = r * 3.6, ih = iw * 520 / 320;
+      ctx.drawImage(avImg, px - iw / 2, py - (pos ? r * .9 : 0) - ih * 0.20, iw, ih);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(px, py - (pos ? r * .9 : 0), r, 0, 7); ctx.strokeStyle = erro ? "#e53935" : "#5c3317"; ctx.lineWidth = 4; ctx.stroke();
+    }
+    if (perdeuEm) { ctx.strokeStyle = "#e53935"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(perdeuEm[0], perdeuEm[1], 14, 0, 7); ctx.stroke(); }
+  }
+
+  // ---------- regras ----------
+  function pontoDoEvento(e) { const r = tela.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function distSeg(p, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+    let t = l ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+    return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+  }
+
+  function erro(msg, onde) {
+    estado = "erro"; perdeuEm = onde; tent++; $("tent").textContent = tent;
+    som("erro"); $("flash").classList.add("on"); $("luz").className = "luz on";
+    $("aviso").textContent = msg + " Volte para a PARTIDA e tente de novo.";
+    desenha();
+    setTimeout(() => { $("flash").classList.remove("on"); }, 350);
+    setTimeout(() => { if (estado === "erro") { estado = "parado"; prog = 0; pos = null; $("luz").className = "luz"; desenha(); } }, 1100);
+  }
+
+  tela.addEventListener("pointerdown", (e) => {
+    if (estado === "erro" || estado === "fim") return;
+    const p = pontoDoEvento(e);
+    if (Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) > tolPx() * 1.5) {
+      $("aviso").textContent = "Comece pelo círculo verde de PARTIDA!"; return;
+    }
+    tela.setPointerCapture(e.pointerId);
+    estado = "andando"; prog = 0; pos = p; perdeuEm = null;
+    $("luz").className = "luz ok"; $("aviso").textContent = "Isso! Vá seguindo a linha com cuidado…";
+    som("inicio"); desenha();
+  });
+
+  tela.addEventListener("pointermove", (e) => {
+    if (estado !== "andando") return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    for (const ev of evs) {
+      const p = pontoDoEvento(ev);
+      // procura o trecho mais próximo só um pouco à frente do progresso (não deixa "pular" curvas)
+      const janela = Math.ceil(tolPx() * 2.5 / 3) + 8;
+      let melhor = Infinity, idx = prog;
+      for (let i = Math.max(0, prog - janela); i < Math.min(pts.length - 1, prog + janela); i++) {
+        const d = distSeg(p, pts[i], pts[i + 1]); if (d < melhor) { melhor = d; idx = i; }
+      }
+      if (melhor > tolPx()) { erro("Ops! Saiu do traço.", p); return; }
+      prog = Math.max(prog, idx); pos = p;
+      if (prog >= pts.length - 3 || (prog > pts.length * .9 && Math.hypot(p[0] - pts[pts.length - 1][0], p[1] - pts[pts.length - 1][1]) < tolPx())) { venceu(); return; }
+    }
+    desenha();
+  });
+
+  const soltou = () => { if (estado === "andando") erro("Ops! Tirou o dedo da linha.", pos); };
+  tela.addEventListener("pointerup", soltou);
+  tela.addEventListener("pointercancel", soltou);
+
+  // ---------- fases e vitória ----------
+  function montaFases() {
+    const f = $("fases"); f.innerHTML = "";
+    FASES.forEach((fs, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = i + 1;
+      b.title = fs.nome; b.setAttribute("aria-label", `Percurso ${i + 1}: ${fs.nome}`);
+      b.disabled = i >= liberadas; b.setAttribute("aria-current", String(i === fase));
+      b.addEventListener("click", () => iniciaFase(i));
+      f.appendChild(b);
+    });
+  }
+  function iniciaFase(i) {
+    fase = i; tent = 0; $("tent").textContent = 0; estado = "parado"; prog = 0; pos = null; perdeuEm = null;
+    $("luz").className = "luz"; $("vitoria").classList.remove("ativa");
+    $("aviso").textContent = `Percurso ${i + 1}: ${FASES[i].nome}. Coloque o dedo no círculo verde de PARTIDA.`;
+    montaFases(); ajusta();
+  }
+  function venceu() {
+    estado = "fim"; prog = pts.length - 1; pos = pts[pts.length - 1]; desenha(); som("vitoria");
+    if (fase + 1 < FASES.length && liberadas < fase + 2) { liberadas = fase + 2; try { localStorage.setItem("equilibrio-dc-liberadas", liberadas); } catch (_) {} }
+    $("vit-img").src = IMG(pers[0]);
+    const ultima = fase === FASES.length - 1;
+    $("vit-titulo").textContent = ultima ? "🏆 Campeão do Equilíbrio!" : "🎉 Chegou!";
+    $("vit-texto").textContent = ultima
+      ? `${pers[1]} completou todos os percursos! ${tent === 0 ? "E de primeira!" : `Foram ${tent + 1} tentativas no último.`}`
+      : `${pers[1]} chegou ao fim do percurso ${fase + 1}${tent === 0 ? " de primeira! 🌟" : ` em ${tent + 1} tentativas.`}`;
+    $("proxima").style.display = ultima ? "none" : "";
+    $("vitoria").classList.add("ativa"); montaFases(); confete();
+  }
+  function confete() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cores = ["#ff6fa5", "#ffd54f", "#4fd1c5", "#b388ff", "#5c3317", "#ffffff"];
+    for (let i = 0; i < 70; i++) {
+      const d = document.createElement("span"); d.className = "confete";
+      d.style.left = Math.random() * 100 + "vw"; d.style.background = cores[i % cores.length];
+      d.style.animationDuration = 2 + Math.random() * 2.5 + "s"; d.style.animationDelay = Math.random() * .8 + "s";
+      document.body.appendChild(d); setTimeout(() => d.remove(), 5500);
+    }
+  }
+
+  // ---------- escolha do personagem ----------
+  const turma = $("turma");
+  TURMA.forEach((p) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "pers";
+    b.innerHTML = `<img src="${IMG(p[0])}" alt="${p[1]}" loading="lazy">`;
+    b.addEventListener("click", () => escolhe(p));
+    turma.appendChild(b);
+  });
+  function escolhe(p) {
+    pers = p; avImg = new Image(); avImg.onload = desenha; avImg.src = IMG(p[0]);
+    $("av").style.backgroundImage = `url(${IMG(p[0])})`; $("nomeP").textContent = p[1];
+    $("escolha").style.display = "none"; $("jogo").style.display = "block";
+    iniciaFase(Math.min(fase, liberadas - 1));
+    palco.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  $("trocar").addEventListener("click", () => { $("jogo").style.display = "none"; $("escolha").style.display = "block"; estado = "parado"; });
+  $("proxima").addEventListener("click", () => iniciaFase(Math.min(fase + 1, FASES.length - 1)));
+  $("repetir").addEventListener("click", () => iniciaFase(fase));
+  window.addEventListener("resize", () => { if (pers) { estado = estado === "andando" ? "parado" : estado; prog = 0; pos = null; ajusta(); } });
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
