@@ -58,7 +58,7 @@
   .tabuleiro{
     --cols:4;
     display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:clamp(6px,1.4vw,14px);
-    max-width:calc(var(--cols) * 150px);margin:0 auto;
+    max-width:min(100%,calc(var(--cols) * 150px));margin:0 auto;
   }
   .carta{
     position:relative;aspect-ratio:320/520;border:0;padding:0;background:none;cursor:pointer;
@@ -133,6 +133,7 @@
       <button type="button" data-pares="6" aria-pressed="true">🍬 Fácil</button>
       <button type="button" data-pares="8" aria-pressed="false">🍭 Médio</button>
       <button type="button" data-pares="12" aria-pressed="false">🍫 Difícil</button>
+      <button type="button" data-pares="17" aria-pressed="false">🎉 Turma toda</button>
     </div>
     <div class="placar" aria-live="polite">
       <span>Jogadas: <b id="jogadas">0</b></span>
@@ -190,7 +191,8 @@
     const larg = window.innerWidth;
     if (nCartas <= 12) return larg < 560 ? 3 : 4;
     if (nCartas <= 16) return 4;
-    return larg < 560 ? 4 : 6;
+    if (nCartas <= 24) return larg < 560 ? 4 : 6;
+    return larg < 560 ? 5 : larg < 900 ? 6 : 7;
   }
   function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function para() { clearInterval(timer); timer = null; }
