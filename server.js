@@ -35,6 +35,9 @@ app.use(express.static(STATIC_DIR, {
   },
 }));
 
+// Salas online dos jogos (dama e xadrez, cada um no seu aparelho)
+app.use("/api/salas", require("./salas-jogos"));
+
 // =========================================================
 // VOZ NEURAL (ElevenLabs) — narração épica/aveludada
 // A chave fica só no servidor (variável de ambiente no Render).

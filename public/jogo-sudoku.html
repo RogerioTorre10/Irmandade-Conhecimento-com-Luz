@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sudoku • Irmandade</title>
+<meta name="description" content="Sudoku da Irmandade Conhecimento com Luz — três níveis, notas e dicas" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  .grade{display:grid;grid-template-columns:repeat(9,1fr);width:min(94vw,500px);aspect-ratio:1;margin:0 auto;background:var(--choco);border:4px solid var(--choco);border-radius:14px;overflow:hidden;gap:1px;box-shadow:0 8px 0 rgba(92,51,23,.3)}
+  .cel{position:relative;border:0;padding:0;background:#fffdf8;font:inherit;font-size:clamp(18px,5.4vw,30px);font-weight:700;color:var(--choco);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .cel.fixa{background:#f6ead8;color:#3b1f0d}
+  .cel.c3{box-shadow:inset -3px 0 0 var(--choco)}
+  .cel.l3{box-shadow:inset 0 -3px 0 var(--choco)}
+  .cel.c3.l3{box-shadow:inset -3px 0 0 var(--choco),inset 0 -3px 0 var(--choco)}
+  .cel.viz{background:#ffe9f1}
+  .cel.fixa.viz{background:#f3dfcf}
+  .cel.igual{background:#ffd6e6}
+  .cel.sel{background:#ffb3cf !important}
+  .cel.usuario{color:#2962ff}
+  .cel.errada{color:#e53935;background:#ffebee}
+  .cel.dica{color:#2e7d32}
+  .notas{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);font-size:clamp(8px,2vw,12px);font-weight:700;color:#8a6a55;line-height:1}
+  .notas span{display:flex;align-items:center;justify-content:center}
+  .teclado{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;width:min(94vw,500px);margin:14px auto 0}
+  .teclado button{font:inherit;font-weight:800;font-size:clamp(18px,5vw,26px);padding:10px 0;border:0;border-radius:12px;background:#fff;color:var(--choco);box-shadow:0 4px 0 #d9c3a8;cursor:pointer}
+  .teclado button:active{transform:translateY(3px);box-shadow:none}
+  .teclado button.acabou{opacity:.3}
+  .acoes2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:min(94vw,500px);margin:12px auto 0}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Sudoku<small>Irmandade · Conhecimento com Luz</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <section class="jd-painel">
+    <div class="jd-grupo" role="group" aria-label="Nível">
+      <button type="button" class="jd-btn" data-nivel="facil" aria-pressed="true">🍬 Fácil</button>
+      <button type="button" class="jd-btn" data-nivel="medio" aria-pressed="false">🍭 Médio</button>
+      <button type="button" class="jd-btn" data-nivel="dificil" aria-pressed="false">🍫 Difícil</button>
+    </div>
+    <div class="jd-info">Erros: <b id="erros">0</b> · ⏱ <b id="tempo">0:00</b></div>
+  </section>
+  <div class="grade" id="grade" aria-label="Tabuleiro do Sudoku"></div>
+  <div class="teclado" id="teclado" aria-label="Números"></div>
+  <div class="acoes2">
+    <button type="button" class="jd-btn claro" id="notas" aria-pressed="false">✏️ Notas: desligadas</button>
+    <button type="button" class="jd-btn choco" id="apagar">⌫ Apagar</button>
+    <button type="button" class="jd-btn" id="dica">💡 Dica</button>
+    <button type="button" class="jd-btn claro" id="novo">🔄 Novo jogo</button>
+  </div>
+  <p class="jd-aviso" id="aviso" aria-live="polite">Toque numa casa vazia e depois num número.</p>
+</main>
+
+<div class="jd-modal" id="fim" role="dialog" aria-modal="true" aria-labelledby="fim-t">
+  <div class="jd-caixa">
+    <h2 id="fim-t">🎉 Sudoku completo!</h2>
+    <p id="fim-p"></p>
+    <p id="fim-r" style="font-weight:700;color:#2e7d32"></p>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="jogar">🧩 Novo Sudoku</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Irmandade Conhecimento com Luz</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const VAZIAS = { facil: 38, medio: 47, dificil: 54 };
+  let nivel = 'facil', sol, ini, atual, notas, dicas, sel = null, modoNotas = false, erros = 0, inicio = 0, timer = null, acabou = false;
+
+  // ---------- gerador ----------
+  const embaralha = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pode = (g, i, v) => {
+    const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3;
+    for (let k = 0; k < 9; k++) { if (g[r * 9 + k] === v || g[k * 9 + c] === v) return false; }
+    for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (g[(br + a) * 9 + bc + b] === v) return false;
+    return true;
+  };
+  function preenche(g) {
+    const i = g.indexOf(0); if (i < 0) return true;
+    for (const v of embaralha([1,2,3,4,5,6,7,8,9])) { if (pode(g, i, v)) { g[i] = v; if (preenche(g)) return true; g[i] = 0; } }
+    return false;
+  }
+  function conta(g, lim) {
+    let melhor = -1, cands = null;
+    for (let i = 0; i < 81; i++) if (!g[i]) {
+      const cs = []; for (let v = 1; v <= 9; v++) if (pode(g, i, v)) cs.push(v);
+      if (!cs.length) return 0;
+      if (!cands || cs.length < cands.length) { melhor = i; cands = cs; if (cs.length === 1) break; }
+    }
+    if (melhor < 0) return 1;
+    let n = 0;
+    for (const v of cands) { g[melhor] = v; n += conta(g, lim - n); if (n >= lim) break; }
+    g[melhor] = 0; return n;
+  }
+  function gera() {
+    const g = Array(81).fill(0); preenche(g); sol = g.slice();
+    const p = g.slice(); let tirou = 0;
+    for (const i of embaralha([...Array(81).keys()])) {
+      if (tirou >= VAZIAS[nivel]) break;
+      const v = p[i]; p[i] = 0;
+      if (conta(p.slice(), 2) !== 1) p[i] = v; else tirou++;
+    }
+    ini = p;
+  }
+
+  // ---------- jogo ----------
+  function novo() {
+    gera(); atual = ini.slice(); notas = Array.from({ length: 81 }, () => new Set()); dicas = new Set();
+    sel = ini.indexOf(0); erros = 0; acabou = false; $('erros').textContent = 0;
+    clearInterval(timer); inicio = Date.now(); $('tempo').textContent = '0:00';
+    timer = setInterval(() => { $('tempo').textContent = JD.fmt(Math.round((Date.now() - inicio) / 1000)); }, 1000);
+    $('fim').classList.remove('ativa'); $('aviso').textContent = 'Toque numa casa vazia e depois num número.';
+    desenha();
+  }
+  function desenha() {
+    const gr = $('grade'); gr.innerHTML = '';
+    const sv = sel != null ? atual[sel] : 0;
+    for (let i = 0; i < 81; i++) {
+      const r = Math.floor(i / 9), c = i % 9;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cel';
+      if (c === 2 || c === 5) b.classList.add('c3'); if (r === 2 || r === 5) b.classList.add('l3');
+      if (ini[i]) b.classList.add('fixa');
+      if (sel != null) {
+        const sr = Math.floor(sel / 9), sc = sel % 9;
+        if (r === sr || c === sc || (Math.floor(r / 3) === Math.floor(sr / 3) && Math.floor(c / 3) === Math.floor(sc / 3))) b.classList.add('viz');
+        if (sv && atual[i] === sv) b.classList.add('igual');
+        if (i === sel) b.classList.add('sel');
+      }
+      if (atual[i]) {
+        b.textContent = atual[i];
+        if (!ini[i]) b.classList.add(dicas.has(i) ? 'dica' : 'usuario');
+        if (!ini[i] && atual[i] !== sol[i]) b.classList.add('errada');
+      } else if (notas[i].size) {
+        const n = document.createElement('span'); n.className = 'notas';
+        for (let v = 1; v <= 9; v++) { const s = document.createElement('span'); s.textContent = notas[i].has(v) ? v : ''; n.appendChild(s); }
+        b.appendChild(n);
+      }
+      b.setAttribute('aria-label', `Linha ${r + 1}, coluna ${c + 1}${atual[i] ? ': ' + atual[i] : ', vazia'}`);
+      b.addEventListener('click', () => { sel = i; desenha(); });
+      gr.appendChild(b);
+    }
+    const tec = $('teclado'); tec.innerHTML = '';
+    for (let v = 1; v <= 9; v++) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = v;
+      if (atual.filter((x, i) => x === v && x === sol[i]).length >= 9) b.classList.add('acabou');
+      b.addEventListener('click', () => poe(v)); tec.appendChild(b);
+    }
+  }
+  function poe(v) {
+    if (acabou || sel == null || ini[sel]) return;
+    if (modoNotas) { if (atual[sel]) return; notas[sel].has(v) ? notas[sel].delete(v) : notas[sel].add(v); JD.som('clique'); desenha(); return; }
+    if (atual[sel] === v) return;
+    atual[sel] = v; notas[sel].clear(); dicas.delete(sel);
+    if (v !== sol[sel]) { erros++; $('erros').textContent = erros; JD.som('erro'); $('aviso').textContent = 'Esse número não vai aí. Tente outro!'; }
+    else {
+      JD.som('clique'); $('aviso').textContent = 'Isso!';
+      // tira o número das notas da mesma linha, coluna e quadrado
+      const r = Math.floor(sel / 9), c = sel % 9;
+      for (let i = 0; i < 81; i++) { const rr = Math.floor(i / 9), cc = i % 9; if (rr === r || cc === c || (Math.floor(rr / 3) === Math.floor(r / 3) && Math.floor(cc / 3) === Math.floor(c / 3))) notas[i].delete(v); }
+    }
+    desenha();
+    if (atual.every((x, i) => x === sol[i])) venceu();
+  }
+  function venceu() {
+    acabou = true; clearInterval(timer);
+    const t = Math.round((Date.now() - inicio) / 1000);
+    $('fim-p').textContent = `Nível ${({ facil: 'fácil', medio: 'médio', dificil: 'difícil' })[nivel]} em ${JD.fmt(t)}, com ${erros} erro${erros === 1 ? '' : 's'} e ${dicas.size} dica${dicas.size === 1 ? '' : 's'}.`;
+    const chave = 'sudoku-recorde-' + nivel, rec = JD.ler(chave, null);
+    if (rec === null || t < rec) { JD.gravar(chave, t); $('fim-r').textContent = rec === null ? '🏅 Primeiro recorde neste nível!' : '🏅 Novo recorde de tempo!'; }
+    else $('fim-r').textContent = `Seu recorde neste nível: ${JD.fmt(rec)}.`;
+    JD.som('vitoria'); JD.confete(); $('fim').classList.add('ativa');
+  }
+
+  $('apagar').addEventListener('click', () => { if (sel != null && !ini[sel]) { atual[sel] = 0; notas[sel].clear(); dicas.delete(sel); desenha(); } });
+  $('dica').addEventListener('click', () => {
+    if (acabou) return;
+    let i = sel != null && !ini[sel] && atual[sel] !== sol[sel] ? sel : -1;
+    if (i < 0) { const vaz = []; for (let k = 0; k < 81; k++) if (atual[k] !== sol[k]) vaz.push(k); if (!vaz.length) return; i = vaz[Math.floor(Math.random() * vaz.length)]; }
+    sel = i; atual[i] = sol[i]; notas[i].clear(); dicas.add(i); JD.som('clique');
+    $('aviso').textContent = `Dica: o número ${sol[i]} vai nessa casa.`; desenha();
+    if (atual.every((x, k) => x === sol[k])) venceu();
+  });
+  $('notas').addEventListener('click', (e) => {
+    modoNotas = !modoNotas; e.currentTarget.setAttribute('aria-pressed', String(modoNotas));
+    e.currentTarget.textContent = modoNotas ? '✏️ Notas: ligadas' : '✏️ Notas: desligadas';
+    e.currentTarget.classList.toggle('claro', !modoNotas);
+  });
+  $('novo').addEventListener('click', novo); $('jogar').addEventListener('click', novo);
+  document.querySelectorAll('[data-nivel]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-nivel]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    nivel = b.dataset.nivel; novo();
+  }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key >= '1' && e.key <= '9') poe(Number(e.key));
+    else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') $('apagar').click();
+    else if (sel != null && e.key.startsWith('Arrow')) {
+      const d = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key]; const n = sel + d;
+      if (n >= 0 && n < 81 && !(d === 1 && n % 9 === 0) && !(d === -1 && sel % 9 === 0)) { sel = n; desenha(); }
+      e.preventDefault();
+    }
+  });
+  novo();
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

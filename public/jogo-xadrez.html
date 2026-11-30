@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Xadrez • Doce Confusão</title>
+<meta name="description" content="Xadrez com a turma da Doce Confusão: contra o computador, com um amigo no mesmo aparelho ou online" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<link rel="stylesheet" href="/assets/css/jogos-tabuleiro.css" />
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Xadrez<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <section class="inicio" id="inicio">
+    <div class="cartao">
+      <h2>🤖 Contra o computador</h2>
+      <p>Você joga com as peças claras e começa.</p>
+      <div class="linha">
+        <button type="button" class="jd-btn" data-nivel="facil" aria-pressed="false">🍬 Fácil</button>
+        <button type="button" class="jd-btn" data-nivel="medio" aria-pressed="true">🍭 Médio</button>
+        <button type="button" class="jd-btn" data-nivel="dificil" aria-pressed="false">🍫 Difícil</button>
+        <button type="button" class="jd-btn choco" id="btn-cpu">▶ Jogar</button>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>👫 Dois jogadores aqui</h2>
+      <p>Duas pessoas no mesmo celular ou computador, revezando a vez.</p>
+      <button type="button" class="jd-btn choco" id="btn-local">▶ Jogar</button>
+    </div>
+    <div class="cartao">
+      <h2>📱 Online, cada um no seu celular</h2>
+      <p>Crie uma sala e mande o link para o amigo pelo WhatsApp. Ou digite o código que você recebeu.</p>
+      <div class="linha">
+        <button type="button" class="jd-btn" id="btn-criar">➕ Criar sala</button>
+        <input id="cod-entrar" maxlength="5" placeholder="CÓDIGO" aria-label="Código da sala" autocomplete="off" />
+        <button type="button" class="jd-btn choco" id="btn-entrar">Entrar</button>
+      </div>
+    </div>
+    <p class="jd-aviso" id="aviso-inicio" aria-live="polite"></p>
+  </section>
+
+  <section class="partida" id="partida">
+    <div class="cartao" id="sala-box" style="display:none;max-width:560px;margin:0 auto 10px;text-align:center">
+      <div>Código da sala:</div>
+      <div class="sala-codigo" id="sala-cod"></div>
+      <button type="button" class="jd-btn" id="btn-compartilhar">📤 Mandar o convite</button>
+      <div style="font-size:12px;margin-top:6px;word-break:break-all" id="sala-link"></div>
+    </div>
+    <div class="placa" id="placa">
+      <div class="jogador" id="jog0"><span class="bolinha"></span><span class="nome"></span></div>
+      <div class="jogador" id="jog1"><span class="bolinha"></span><span class="nome"></span></div>
+    </div>
+    <div class="tab" id="tab" aria-label="Tabuleiro de xadrez"></div>
+    <p class="jd-aviso" id="aviso" aria-live="polite"></p>
+    <div class="controles">
+      <button type="button" class="jd-btn choco" id="desfazer">↩️ Voltar jogada</button>
+      <button type="button" class="jd-btn claro" id="menu">🏠 Menu</button>
+    </div>
+    <details class="cartao" style="max-width:560px;margin:14px auto 0">
+      <summary style="font-weight:700;cursor:pointer">👀 Quem é quem no tabuleiro</summary>
+      <div id="legenda" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px"></div>
+    </details>
+  </section>
+</main>
+
+<div class="jd-modal" id="fim" role="dialog" aria-modal="true" aria-labelledby="fim-t">
+  <div class="jd-caixa">
+    <h2 id="fim-t"></h2>
+    <p id="fim-p"></p>
+    <div class="jd-acoes">
+      <button type="button" class="jd-btn" id="revanche">🔄 Jogar de novo</button>
+      <button type="button" class="jd-btn choco" id="fim-menu">🏠 Menu</button>
+      <button type="button" class="jd-btn claro" id="fim-fecha">Ver tabuleiro</button>
+    </div>
+  </div>
+</div>
+<div class="jd-modal" id="promocao" role="dialog" aria-modal="true" aria-labelledby="promo-t">
+  <div class="jd-caixa">
+    <h2 id="promo-t">⭐ Promoção!</h2>
+    <p>O peão chegou ao fim do tabuleiro. Ele vira:</p>
+    <div class="promo" id="promo-opcoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz.</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script src="/assets/js/jogos-online.js"></script>
+<script src="/assets/js/jogos-tabuleiro.js"></script>
+<script src="/assets/js/xadrez-motor.js"></script>
+<script>
+(function () {
+  const X = window.Xadrez;
+  // Quem é cada peça
+  const ROSTO = {
+    K: 'merengudo', Q: 'docileidi', R: 'mariamolem', B: 'suspiriudo', N: 'chicletina', P: 'marshimala',
+    k: 'brigadeirao', q: 'karolina', r: 'bombalhado', b: 'chocoholmes', n: 'baladeiro', p: 'batatadoze'
+  };
+  const SIMB = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+  const NOME = { K: 'Rei', Q: 'Dama', R: 'Torre', B: 'Bispo', N: 'Cavalo', P: 'Peão' };
+  const NOMEP = Object.fromEntries(JD.TURMA);
+
+  // legenda
+  const leg = document.getElementById('legenda');
+  'KQRBNP'.split('').forEach((t) => [t, t.toLowerCase()].forEach((p) => {
+    const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:14px';
+    d.innerHTML = `<span class="pc lado${p === t ? 0 : 1}" style="width:40px;height:40px;flex:none;background-image:url(${JD.img(ROSTO[p])})"><span class="sim">${SIMB[t]}</span></span><span><b>${NOME[t]}</b><br>${NOMEP[ROSTO[p]]}</span>`;
+    leg.appendChild(d);
+  }));
+
+  let sel = null, pendente = null;
+  function desenha(e, ctx) {
+    const tab = document.getElementById('tab'); tab.innerHTML = '';
+    const ls = ctx.podeMexer ? X.lances(e) : [];
+    if (sel != null && !ls.some((m) => m.de === sel)) sel = null;
+    const destinos = sel != null ? ls.filter((m) => m.de === sel) : [];
+    const xeque = X.emXeque(e) ? X.reiDe(e.b, e.vez) : -1;
+    const ult = ctx.ultimo ? [ctx.ultimo.de, ctx.ultimo.para] : [];
+    for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+      const r = ctx.embaixo === 0 ? vr : 7 - vr, c = ctx.embaixo === 0 ? vc : 7 - vc, i = r * 8 + c;
+      const q = document.createElement('button'); q.type = 'button';
+      q.className = 'q ' + ((r + c) % 2 ? 'esc' : 'cla');
+      if (i === sel) q.classList.add('sel');
+      if (ult.includes(i)) q.classList.add('ultimo');
+      if (i === xeque) q.classList.add('xeque');
+      const alvo = destinos.filter((m) => m.para === i);
+      if (alvo.length) { q.classList.add('alvo'); if (e.b[i] || alvo[0].enp) q.classList.add('ocupado'); }
+      if (vc === 0) q.insertAdjacentHTML('beforeend', `<span class="coord l">${8 - r}</span>`);
+      if (vr === 7) q.insertAdjacentHTML('beforeend', `<span class="coord c">${'abcdefgh'[c]}</span>`);
+      const p = e.b[i];
+      if (p) {
+        const t = p.toUpperCase(), l = X.lado(p), pc = document.createElement('span');
+        pc.className = 'pc lado' + l; pc.style.backgroundImage = `url(${JD.img(ROSTO[p])})`;
+        pc.innerHTML = `<span class="sim">${SIMB[t]}</span>`;
+        q.appendChild(pc);
+        q.setAttribute('aria-label', `${NOME[t]} ${l ? 'escuro' : 'claro'} em ${'abcdefgh'[c]}${8 - r}`);
+      } else q.setAttribute('aria-label', `${'abcdefgh'[c]}${8 - r}`);
+      q.addEventListener('click', () => {
+        if (alvo.length) {
+          sel = null;
+          if (alvo.length > 1) { escolhePromocao(e, alvo, ctx); return; }   // promoção: 4 opções
+          ctx.aoEscolher(Object.assign({}, alvo[0], { comeu: !!alvo[0].cap })); return;
+        }
+        if (ls.some((m) => m.de === i)) { sel = i === sel ? null : i; JD.som('clique'); desenha(e, ctx); }
+      });
+      tab.appendChild(q);
+    }
+  }
+  function escolhePromocao(e, opcoes, ctx) {
+    const box = document.getElementById('promo-opcoes'); box.innerHTML = '';
+    opcoes.forEach((m) => {
+      const pz = e.vez === 0 ? m.promo : m.promo.toLowerCase();
+      const b = document.createElement('button'); b.type = 'button'; b.style.backgroundImage = `url(${JD.img(ROSTO[pz])})`;
+      b.innerHTML = `<span>${SIMB[m.promo]}</span>`; b.setAttribute('aria-label', NOME[m.promo]); b.title = NOME[m.promo];
+      b.addEventListener('click', () => { document.getElementById('promocao').classList.remove('ativa'); ctx.aoEscolher(Object.assign({}, m, { comeu: !!m.cap })); });
+      box.appendChild(b);
+    });
+    document.getElementById('promocao').classList.add('ativa');
+  }
+
+  JT.iniciar({
+    jogo: 'xadrez', titulo: 'Xadrez da Doce Confusão', nomesLados: ['Claras', 'Escuras'], rostos: ['merengudo', 'brigadeirao'],
+    motor: {
+      inicial: X.inicial, aplica: (e, m) => X.aplica(e, m), fim: X.fim, lado: (e) => e.vez,
+      ia: (e, nivel) => { const m = X.ia(e, nivel); return m ? Object.assign({}, m, { comeu: !!m.cap }) : null; },
+      aviso: (e) => X.emXeque(e) ? '<b>Xeque!</b> Proteja o rei.' : '',
+      serializa: (m) => ({ d: m.de, p: m.para, pr: m.promo || null }),
+      desserializa: (e, j) => { const m = X.lances(e).find((x) => x.de === j.d && x.para === j.p && (x.promo || null) === (j.pr || null)); return m ? Object.assign({}, m, { comeu: !!m.cap }) : null; },
+    },
+    desenha,
+  });
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

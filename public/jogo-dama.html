@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Dama • Doce Confusão</title>
+<meta name="description" content="Jogo de dama com a turma da Doce Confusão: contra o computador, com um amigo no mesmo aparelho ou online" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<link rel="stylesheet" href="/assets/css/jogos-tabuleiro.css" />
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Dama<small>Docileidi × Brigadeirão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <section class="inicio" id="inicio">
+    <div class="cartao">
+      <h2>🤖 Contra o computador</h2>
+      <p>Você joga com as peças claras (Docileidi) e começa.</p>
+      <div class="linha">
+        <button type="button" class="jd-btn" data-nivel="facil" aria-pressed="false">🍬 Fácil</button>
+        <button type="button" class="jd-btn" data-nivel="medio" aria-pressed="true">🍭 Médio</button>
+        <button type="button" class="jd-btn" data-nivel="dificil" aria-pressed="false">🍫 Difícil</button>
+        <button type="button" class="jd-btn choco" id="btn-cpu">▶ Jogar</button>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>👫 Dois jogadores aqui</h2>
+      <p>Duas pessoas no mesmo celular ou computador, revezando a vez.</p>
+      <button type="button" class="jd-btn choco" id="btn-local">▶ Jogar</button>
+    </div>
+    <div class="cartao">
+      <h2>📱 Online, cada um no seu celular</h2>
+      <p>Crie uma sala e mande o link para o amigo pelo WhatsApp. Ou digite o código que você recebeu.</p>
+      <div class="linha">
+        <button type="button" class="jd-btn" id="btn-criar">➕ Criar sala</button>
+        <input id="cod-entrar" maxlength="5" placeholder="CÓDIGO" aria-label="Código da sala" autocomplete="off" />
+        <button type="button" class="jd-btn choco" id="btn-entrar">Entrar</button>
+      </div>
+    </div>
+    <p class="jd-aviso" id="aviso-inicio" aria-live="polite"></p>
+  </section>
+
+  <section class="partida" id="partida">
+    <div class="cartao" id="sala-box" style="display:none;max-width:560px;margin:0 auto 10px;text-align:center">
+      <div>Código da sala:</div>
+      <div class="sala-codigo" id="sala-cod"></div>
+      <button type="button" class="jd-btn" id="btn-compartilhar">📤 Mandar o convite</button>
+      <div style="font-size:12px;margin-top:6px;word-break:break-all" id="sala-link"></div>
+    </div>
+    <div class="placa" id="placa">
+      <div class="jogador" id="jog0"><span class="bolinha"></span><span class="nome"></span></div>
+      <div class="jogador" id="jog1"><span class="bolinha"></span><span class="nome"></span></div>
+    </div>
+    <div class="tab" id="tab" aria-label="Tabuleiro de dama"></div>
+    <p class="jd-aviso" id="aviso" aria-live="polite"></p>
+    <div class="controles">
+      <button type="button" class="jd-btn choco" id="desfazer">↩️ Voltar jogada</button>
+      <button type="button" class="jd-btn claro" id="menu">🏠 Menu</button>
+    </div>
+  </section>
+</main>
+
+<div class="jd-modal" id="fim" role="dialog" aria-modal="true" aria-labelledby="fim-t">
+  <div class="jd-caixa">
+    <h2 id="fim-t"></h2>
+    <p id="fim-p"></p>
+    <div class="jd-acoes">
+      <button type="button" class="jd-btn" id="revanche">🔄 Jogar de novo</button>
+      <button type="button" class="jd-btn choco" id="fim-menu">🏠 Menu</button>
+      <button type="button" class="jd-btn claro" id="fim-fecha">Ver tabuleiro</button>
+    </div>
+  </div>
+</div>
+<footer class="jd-rodape">Regras da dama brasileira: captura obrigatória, vale a jogada que captura mais peças, a dama anda várias casas. · Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz.</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script src="/assets/js/jogos-online.js"></script>
+<script src="/assets/js/jogos-tabuleiro.js"></script>
+<script>
+(function () {
+  // Tabuleiro: 64 casas (linha*8+coluna). 1 = peça clara, 2 = dama clara, -1 = peça escura, -2 = dama escura.
+  // Claras (lado 0) começam embaixo e sobem; escuras (lado 1) descem.
+  const DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  const dentro = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+  const sinal = (lado) => lado === 0 ? 1 : -1;
+
+  function inicial() {
+    const b = Array(64).fill(0);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if ((r + c) % 2 === 1) { if (r < 3) b[r * 8 + c] = -1; else if (r > 4) b[r * 8 + c] = 1; }
+    return { b, vez: 0, semCaptura: 0 };
+  }
+
+  // todas as jogadas permitidas para quem tem a vez
+  function lances(e) {
+    const s = sinal(e.vez), b = e.b, capturas = [], simples = [];
+    for (let i = 0; i < 64; i++) {
+      const p = b[i]; if (p * s <= 0) continue;
+      const r = i >> 3, c = i & 7, dama = Math.abs(p) === 2;
+      b[i] = 0;
+      cadeia(b, s, dama, r, c, [i], [], capturas);
+      b[i] = p;
+      for (const [dr, dc] of DIRS) {
+        if (!dama && dr !== -s) continue;              // peça comum só anda para a frente
+        let rr = r + dr, cc = c + dc;
+        while (dentro(rr, cc) && !b[rr * 8 + cc]) { simples.push({ caminho: [i, rr * 8 + cc], comidas: [] }); if (!dama) break; rr += dr; cc += dc; }
+      }
+    }
+    if (capturas.length) { const max = Math.max(...capturas.map((m) => m.comidas.length)); return capturas.filter((m) => m.comidas.length === max); }
+    return simples;
+  }
+  function cadeia(b, s, dama, r, c, caminho, comidas, out) {
+    let achou = false;
+    for (const [dr, dc] of DIRS) {
+      let rr = r + dr, cc = c + dc;
+      if (dama) while (dentro(rr, cc) && !b[rr * 8 + cc]) { rr += dr; cc += dc; }
+      if (!dentro(rr, cc)) continue;
+      const k = rr * 8 + cc;
+      if (b[k] * s >= 0 || comidas.includes(k)) continue;   // precisa ser peça do adversário ainda não capturada
+      let lr = rr + dr, lc = cc + dc;
+      while (dentro(lr, lc) && !b[lr * 8 + lc]) {
+        achou = true;
+        cadeia(b, s, dama, lr, lc, caminho.concat(lr * 8 + lc), comidas.concat(k), out);
+        if (!dama) break;
+        lr += dr; lc += dc;
+      }
+    }
+    if (!achou && comidas.length) out.push({ caminho, comidas });
+  }
+  function aplica(e, m) {
+    const b = e.b.slice(), de = m.caminho[0], para = m.caminho[m.caminho.length - 1];
+    let p = b[de]; b[de] = 0;
+    m.comidas.forEach((k) => { b[k] = 0; });
+    const lin = para >> 3;
+    if (p === 1 && lin === 0) p = 2; if (p === -1 && lin === 7) p = -2;
+    b[para] = p;
+    const soDamas = Math.abs(e.b[de]) === 2 && !m.comidas.length;
+    return { b, vez: 1 - e.vez, semCaptura: soDamas ? e.semCaptura + 1 : 0 };
+  }
+  function fim(e) {
+    if (!lances(e).length) {
+      const temPecas = e.b.some((p) => p * sinal(e.vez) > 0);
+      return { vencedor: 1 - e.vez, motivo: temPecas ? 'Ficou sem jogadas possíveis.' : 'Todas as peças foram capturadas.' };
+    }
+    if (e.semCaptura >= 40) return { vencedor: null, motivo: '20 lances seguidos só com damas e sem capturas.' };
+    return null;
+  }
+
+  // ---------- computador ----------
+  function avalia(e) {
+    let v = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = e.b[i]; if (!p) continue;
+      const r = i >> 3, c = i & 7, lado = p > 0 ? 1 : -1;
+      let x = Math.abs(p) === 2 ? 320 : 100;
+      if (Math.abs(p) === 1) x += (lado > 0 ? 7 - r : r) * 4;        // avançar é bom
+      if (c >= 2 && c <= 5 && r >= 2 && r <= 5) x += 4;                 // centro
+      if (Math.abs(p) === 1 && ((lado > 0 && r === 7) || (lado < 0 && r === 0))) x += 6; // guardar a última linha
+      v += lado * x;
+    }
+    return e.vez === 0 ? v : -v;
+  }
+  function busca(e, prof, alfa, beta, fimT) {
+    const ms = lances(e);
+    if (!ms.length) return -100000 - prof;
+    if (prof <= 0 && !ms[0].comidas.length) return avalia(e);
+    if (prof <= -6) return avalia(e);                                 // limite nas sequências de capturas
+    if (Date.now() > fimT) return avalia(e);
+    for (const m of ms) {
+      const v = -busca(aplica(e, m), prof - 1, -beta, -alfa, fimT);
+      if (v > alfa) alfa = v;
+      if (alfa >= beta) break;
+    }
+    return alfa;
+  }
+  function ia(e, nivel) {
+    let ms = lances(e); if (!ms.length) return null;
+    for (let i = ms.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ms[i], ms[j]] = [ms[j], ms[i]]; }
+    if (ms.length === 1) return ms[0];
+    if (nivel === 'facil' && Math.random() < 0.35) return ms[0];
+    const profMax = nivel === 'facil' ? 1 : nivel === 'medio' ? 4 : 9, fimT = Date.now() + (nivel === 'dificil' ? 1200 : 600);
+    let melhor = ms[0];
+    for (let prof = 1; prof <= profMax; prof++) {
+      let alfa = -Infinity, escolha = null;
+      for (const m of ms) {
+        const v = -busca(aplica(e, m), prof - 1, -Infinity, -alfa, fimT);
+        if (v > alfa) { alfa = v; escolha = m; }
+      }
+      if (Date.now() > fimT && prof > 1) break;
+      melhor = escolha || melhor;
+      ms = [melhor].concat(ms.filter((m) => m !== melhor));            // a melhor primeiro na próxima rodada
+    }
+    return Object.assign({}, melhor, { comeu: melhor.comidas.length > 0 });
+  }
+
+  // ---------- desenho ----------
+  const ROSTO = ['docileidi', 'brigadeirao'];
+  let sel = null;
+  function desenha(e, ctx) {
+    const tab = document.getElementById('tab'); tab.innerHTML = '';
+    const ms = ctx.podeMexer ? lances(e) : [];
+    const obrigaCaptura = ms.length && ms[0].comidas.length;
+    if (sel != null && !ms.some((m) => m.caminho[0] === sel)) sel = null;
+    const destinos = sel != null ? ms.filter((m) => m.caminho[0] === sel) : [];
+    const ult = ctx.ultimo ? ctx.ultimo.caminho : [];
+    for (let vr = 0; vr < 8; vr++) for (let vc = 0; vc < 8; vc++) {
+      const r = ctx.embaixo === 0 ? vr : 7 - vr, c = ctx.embaixo === 0 ? vc : 7 - vc, i = r * 8 + c;
+      const q = document.createElement('button'); q.type = 'button';
+      q.className = 'q ' + ((r + c) % 2 ? 'esc' : 'cla');
+      if (i === sel) q.classList.add('sel');
+      if (ult.includes(i)) q.classList.add('ultimo');
+      const alvo = destinos.find((m) => m.caminho[m.caminho.length - 1] === i);
+      if (alvo) q.classList.add('alvo');
+      const p = e.b[i];
+      if (p) {
+        const lado = p > 0 ? 0 : 1, pc = document.createElement('span');
+        pc.className = 'pc lado' + lado; pc.style.backgroundImage = `url(${JD.img(ROSTO[lado])})`;
+        if (Math.abs(p) === 2) pc.innerHTML = '<span class="coroa">👑</span>';
+        if (obrigaCaptura && ms.some((m) => m.caminho[0] === i) && sel == null) pc.classList.add('obriga');
+        q.appendChild(pc);
+        q.setAttribute('aria-label', (lado ? 'Escura' : 'Clara') + (Math.abs(p) === 2 ? ', dama' : ''));
+      }
+      q.addEventListener('click', () => {
+        if (alvo) { sel = null; ctx.aoEscolher(Object.assign({}, alvo, { comeu: alvo.comidas.length > 0 })); return; }
+        if (ms.some((m) => m.caminho[0] === i)) { sel = i; JD.som('clique'); desenha(e, ctx); }
+        else if (p && ctx.podeMexer && p * sinal(e.vez) > 0 && obrigaCaptura) document.getElementById('aviso').textContent = 'Capturar é obrigatório! Use uma das peças que estão piscando.';
+      });
+      tab.appendChild(q);
+    }
+  }
+
+  JT.iniciar({
+    jogo: 'dama', titulo: 'Dama da Doce Confusão', nomesLados: ['Claras', 'Escuras'], rostos: ROSTO,
+    motor: {
+      inicial, aplica, fim, ia, lado: (e) => e.vez,
+      aviso: (e) => { const ms = lances(e); return ms.length && ms[0].comidas.length ? 'Tem captura obrigatória!' : ''; },
+      serializa: (m) => ({ c: m.caminho }),
+      desserializa: (e, j) => { const m = lances(e).find((x) => x.caminho.join() === (j.c || []).join()); return m ? Object.assign({}, m, { comeu: m.comidas.length > 0 }) : null; },
+    },
+    desenha,
+  });
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
