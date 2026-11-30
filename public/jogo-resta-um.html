@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Resta Um • Doce Confusão</title>
+<meta name="description" content="Resta Um com a turma da Doce Confusão — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  .regras{max-width:620px;margin:0 auto 12px;text-align:center;font-size:16px}
+  .tabuleiro{
+    --n:7;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:clamp(4px,1.2vw,10px);
+    width:min(94vw,520px);aspect-ratio:1;margin:0 auto;padding:clamp(10px,2.5vw,20px);
+    background:radial-gradient(circle at 30% 25%,#8d5a36,#5c3317 70%);border-radius:50%/50%;
+    border:6px solid var(--choco-dk);box-shadow:0 10px 0 rgba(59,31,13,.4),inset 0 0 30px rgba(0,0,0,.35);
+  }
+  .casa{position:relative;border:0;padding:0;border-radius:50%;background:rgba(0,0,0,.35);box-shadow:inset 0 3px 6px rgba(0,0,0,.6);cursor:default}
+  .casa.fora{visibility:hidden}
+  .casa.pode{cursor:pointer;background:rgba(79,209,197,.55);box-shadow:0 0 0 3px #4fd1c5,inset 0 3px 6px rgba(0,0,0,.4)}
+  .peca{position:absolute;inset:6%;border-radius:50%;background-size:260%;background-position:50% 17%;border:3px solid #fff8ec;box-shadow:0 3px 0 rgba(0,0,0,.45);cursor:pointer;transition:transform .15s}
+  .peca:hover{transform:scale(1.06)}
+  .peca.sel{transform:scale(1.14);border-color:var(--amarelo);box-shadow:0 0 0 3px var(--amarelo),0 0 16px 4px rgba(255,213,79,.9)}
+  .peca.sai{animation:sai .35s forwards}
+  @keyframes sai{to{transform:scale(0) rotate(180deg);opacity:0}}
+  .casa:focus-visible{outline:4px solid var(--menta);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Resta Um<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <p class="regras">Pule um doce por cima do outro (na horizontal ou na vertical) até um buraco vazio. O doce que foi pulado sai do tabuleiro. O desafio é deixar <b>só um</b>, de preferência no meio!</p>
+  <section class="jd-painel">
+    <div class="jd-info">Restam: <b id="restam">32</b></div>
+    <div class="jd-grupo">
+      <button type="button" class="jd-btn choco" id="desfazer">↩️ Voltar jogada</button>
+      <button type="button" class="jd-btn" id="novo">🔄 Recomeçar</button>
+    </div>
+  </section>
+  <div class="tabuleiro" id="tab" role="grid" aria-label="Tabuleiro do Resta Um"></div>
+  <p class="jd-aviso" id="aviso" aria-live="polite">Toque em um doce para escolher.</p>
+</main>
+
+<div class="jd-modal" id="fim" role="dialog" aria-modal="true" aria-labelledby="fim-t">
+  <div class="jd-caixa">
+    <h2 id="fim-t"></h2>
+    <p id="fim-p"></p>
+    <p id="fim-r" style="font-weight:700;color:#2e7d32"></p>
+    <div class="jd-acoes">
+      <button type="button" class="jd-btn" id="jogar">🍬 Jogar de novo</button>
+      <button type="button" class="jd-btn choco" id="voltar1">↩️ Voltar jogada</button>
+    </div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor.</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(function () {
+  const N = 7, tab = document.getElementById('tab'), aviso = document.getElementById('aviso');
+  const dentro = (r, c) => r >= 0 && c >= 0 && r < N && c < N && !((r < 2 || r > 4) && (c < 2 || c > 4));
+  let grade, sel = null, hist = [];
+
+  function novo() {
+    grade = [];
+    let k = 0;
+    for (let r = 0; r < N; r++) { grade[r] = []; for (let c = 0; c < N; c++) {
+      grade[r][c] = dentro(r, c) && !(r === 3 && c === 3) ? JD.TURMA[(k++ * 7) % JD.TURMA.length][0] : null;
+    } }
+    sel = null; hist = []; fecha(); desenha();
+    aviso.textContent = 'Toque em um doce para escolher.';
+  }
+  const conta = () => grade.flat().filter(Boolean).length;
+  function destinos(r, c) {
+    const out = [];
+    [[0,1],[1,0],[0,-1],[-1,0]].forEach(([dr, dc]) => {
+      const mr = r + dr, mc = c + dc, tr = r + 2 * dr, tc = c + 2 * dc;
+      if (dentro(tr, tc) && grade[mr][mc] && !grade[tr][tc]) out.push([tr, tc, mr, mc]);
+    });
+    return out;
+  }
+  function temJogada() { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (grade[r][c] && destinos(r, c).length) return true; return false; }
+
+  function desenha() {
+    tab.innerHTML = '';
+    const pode = sel ? destinos(sel[0], sel[1]) : [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'casa';
+      if (!dentro(r, c)) { b.classList.add('fora'); b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); tab.appendChild(b); continue; }
+      const alvo = pode.find((d) => d[0] === r && d[1] === c);
+      if (alvo) { b.classList.add('pode'); b.setAttribute('aria-label', 'Pular para cá'); }
+      if (grade[r][c]) {
+        const p = document.createElement('span'); p.className = 'peca'; p.style.backgroundImage = `url(${JD.img(grade[r][c])})`;
+        if (sel && sel[0] === r && sel[1] === c) p.classList.add('sel');
+        b.appendChild(p); b.setAttribute('aria-label', 'Doce');
+      } else if (!alvo) b.setAttribute('aria-label', 'Buraco vazio');
+      b.addEventListener('click', () => clique(r, c, alvo));
+      tab.appendChild(b);
+    }
+    document.getElementById('restam').textContent = conta();
+    document.getElementById('desfazer').disabled = !hist.length;
+  }
+
+  function clique(r, c, alvo) {
+    if (alvo) return pula(alvo);
+    if (grade[r][c]) {
+      if (sel && sel[0] === r && sel[1] === c) { sel = null; desenha(); return; }
+      sel = [r, c]; JD.som('clique');
+      aviso.textContent = destinos(r, c).length ? 'Agora toque no buraco verde para onde ele vai pular.' : 'Esse doce não tem para onde pular. Escolha outro.';
+      desenha();
+    }
+  }
+  function pula([tr, tc, mr, mc]) {
+    const [r, c] = sel;
+    hist.push(grade.map((l) => l.slice()));
+    const pulado = tab.children[mr * N + mc].querySelector('.peca');
+    if (pulado) pulado.classList.add('sai');
+    JD.som('come');
+    setTimeout(() => {
+      grade[tr][tc] = grade[r][c]; grade[r][c] = null; grade[mr][mc] = null;
+      sel = null; desenha();
+      aviso.textContent = 'Boa! Escolha o próximo doce.';
+      if (!temJogada()) setTimeout(acabou, 300);
+    }, 200);
+  }
+  function acabou() {
+    const n = conta(), meio = n === 1 && grade[3][3];
+    const t = document.getElementById('fim-t'), p = document.getElementById('fim-p');
+    if (n === 1) { t.textContent = meio ? '🏆 Gênio do Resta Um!' : '🎉 Resta um!'; p.textContent = meio ? 'Sobrou só um doce, e bem no meio do tabuleiro. Perfeito!' : 'Sobrou só um doce. Agora tente terminar com ele no meio!'; JD.som('vitoria'); JD.confete(); }
+    else { t.textContent = n <= 3 ? '👏 Quase lá!' : 'Fim de jogo'; p.textContent = `Não há mais pulos possíveis e sobraram ${n} doces. ${n <= 3 ? 'Muito bom!' : 'Tente de novo!'}`; JD.som(n <= 3 ? 'vitoria' : 'derrota'); }
+    const rec = JD.ler('resta-um-recorde', null);
+    let msg = '';
+    if (rec === null || n < rec) { JD.gravar('resta-um-recorde', n); msg = rec === null ? '' : `🏅 Novo recorde: ${n} doce${n > 1 ? 's' : ''}!`; }
+    else msg = `Seu recorde: ${rec} doce${rec > 1 ? 's' : ''}.`;
+    document.getElementById('fim-r').textContent = msg;
+    document.getElementById('fim').classList.add('ativa');
+  }
+  function fecha() { document.getElementById('fim').classList.remove('ativa'); }
+  function desfaz() { if (!hist.length) return; grade = hist.pop(); sel = null; fecha(); desenha(); aviso.textContent = 'Jogada desfeita.'; }
+
+  document.getElementById('novo').addEventListener('click', novo);
+  document.getElementById('jogar').addEventListener('click', novo);
+  document.getElementById('desfazer').addEventListener('click', desfaz);
+  document.getElementById('voltar1').addEventListener('click', desfaz);
+  novo();
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
