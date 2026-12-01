@@ -44,7 +44,7 @@
   <div class="topo2"><span>Fase <b id="fase">1</b></span><span>🍬 Doçura: <b id="pontos">0</b></span><span>Peças: <b id="resta">0</b></span></div>
   <div class="bandeja" id="bandeja" aria-label="Bandeja"></div>
   <div class="area" id="area" aria-label="Peças do mahjong"></div>
-  <p class="jd-aviso" id="aviso" aria-live="polite">Toque nas peças claras. Duas iguais na bandeja somem!</p>
+  <p class="jd-aviso" id="aviso" aria-live="polite">Toque nas peças claras (com um lado livre). Duas iguais na bandeja somem!</p>
   <div class="ferr">
     <div><button type="button" id="b-desfaz" aria-label="Desfazer">↩️<span id="n-desfaz">3</span></button><small>Voltar</small></div>
     <div><button type="button" id="b-dica" aria-label="Dica">💡<span id="n-dica">3</span></button><small>Dica</small></div>
@@ -94,10 +94,17 @@
     return pos;
   }
   const cobre = (a, b) => a.z > b.z && Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
-  function livres(lista) { return lista.filter((p) => !p.fora && !lista.some((q) => !q.fora && q !== p && cobre(q, p))); }
+  // vizinha do lado: mesma camada, encostada à esquerda (lado -1) ou à direita (lado 1)
+  const encosta = (q, p, lado) => q.z === p.z && q.x - p.x === 2 * lado && Math.abs(q.y - p.y) < 2;
+  // livre = nada em cima e pelo menos um lado (esquerdo ou direito) sem peça encostada
+  function livres(lista) {
+    const vivos = lista.filter((p) => !p.fora);
+    return vivos.filter((p) => !vivos.some((q) => q !== p && cobre(q, p))
+      && (!vivos.some((q) => encosta(q, p, -1)) || !vivos.some((q) => encosta(q, p, 1))));
+  }
 
   function montaFase() {
-    for (let tent = 0; tent < 60; tent++) {
+    for (let tent = 0; tent < 200; tent++) {
       let pos = formato(fase);
       if (pos.length % 2) pos.pop();
       pos.forEach((p) => { p.fora = false; p.s = null; });
@@ -117,7 +124,7 @@
       pecas = pos; bandeja = []; hist = []; fim = false;
       usos = { desfaz: 3, dica: 3, mistura: 2 };
       $('fase').textContent = fase; $('fim').classList.remove('ativa');
-      $('aviso').textContent = 'Toque nas peças claras. Duas iguais na bandeja somem!';
+      $('aviso').textContent = 'Toque nas peças claras (com um lado livre). Duas iguais na bandeja somem!';
       desenha(); return;
     }
   }
