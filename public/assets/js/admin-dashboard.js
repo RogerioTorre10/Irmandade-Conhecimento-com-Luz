@@ -61,7 +61,7 @@ const set=(id,val)=>{$(id).textContent=val};const pes=n=>`${num(n)} ${Number(n)=
 const dias=v.por_dia||[],max=Math.max(1,...dias.map(x=>x.visitas)),passo=Math.ceil(dias.length/15);$('#vChart').innerHTML=dias.map((x,i)=>{const[a,m,d]=x.dia.split('-');return`<div class="vcol" title="${d}/${m}: ${x.visitas} visitas, ${x.visitantes} pessoas"><span class="n">${x.visitantes||''}</span><div class="vbar" style="height:${Math.round(x.visitas/max*100)}%"></div>${i%passo===0?`<span class="d">${d}/${m}</span>`:''}</div>`}).join('');
 list($('#vPaginas'),v.por_pagina||[]);
 // ---- jogos: mais jogados e quem joga (código anônimo por aparelho) ----
-const JOGOS={'jogo-memoria-doce-confusao':'🍬 Memória','jogo-equilibrio-doce-confusao':'〰️ Equilíbrio','jogo-xadrez':'♟️ Xadrez','jogo-dama':'⚪ Dama','jogo-resta-um':'🔵 Resta Um','jogo-sudoku':'🔢 Sudoku','jogo-mahjong':'🀄 Mahjong','jogo-paciencia':'🃏 Paciência','karaoke':'🎤 Karaokê','jogos':'🎮 Página de jogos'};
+const JOGOS={'jogo-memoria-doce-confusao':'🍬 Memória','jogo-equilibrio-doce-confusao':'〰️ Equilíbrio','jogo-xadrez':'♟️ Xadrez','jogo-dama':'⚪ Dama','jogo-resta-um':'🔵 Resta Um','jogo-sudoku':'🔢 Sudoku','jogo-mahjong':'🀄 Mahjong','jogo-paciencia':'🃏 Paciência','jogo-doceria':'🧁 Doceria','karaoke':'🎤 Karaokê','jogos':'🎮 Página de jogos'};
 const chaveJogo=p=>{const k=String(p||'').replace(/^\/+|\.html$|\/+$/g,'');return JOGOS[k]?k:null};
 const jg={};(v.por_pagina||[]).forEach(x=>{const k=chaveJogo(x.nome);if(!k)return;jg[k]=jg[k]||{nome:JOGOS[k],total:0,visitantes:0};jg[k].total+=Number(x.total??x.visitas??0);jg[k].visitantes+=Number(x.visitantes??0)});
 list($('#vJogos'),Object.values(jg).filter(x=>x.nome!=='🎮 Página de jogos').sort((a,b)=>b.total-a.total));
