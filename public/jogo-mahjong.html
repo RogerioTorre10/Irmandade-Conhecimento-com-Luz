@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Mahjong da Doceria • Doce Confusão</title>
+<meta name="description" content="Mahjong de combinar com a turma da Doce Confusão — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  .topo2{display:flex;align-items:center;justify-content:center;gap:16px;font-weight:800;font-size:18px;margin:2px 0 8px}
+  .topo2 b{color:var(--rosa-dk)}
+  .bandeja{display:flex;gap:6px;justify-content:center;background:linear-gradient(#6d3d1f,#4a2711);border:4px solid var(--choco-dk);border-radius:16px;padding:8px;width:min(94vw,420px);margin:0 auto 12px;box-shadow:0 6px 0 rgba(59,31,13,.35),inset 0 3px 8px rgba(0,0,0,.5)}
+  .vaga{flex:1;aspect-ratio:3/4;border-radius:10px;background:rgba(0,0,0,.28);box-shadow:inset 0 2px 6px rgba(0,0,0,.5);position:relative}
+  .vaga .peca{position:absolute;inset:0;width:100%;height:100%;cursor:default}
+  .area{position:relative;margin:0 auto;touch-action:manipulation}
+  .peca{position:absolute;border:0;padding:0;border-radius:10%/8%;background:linear-gradient(160deg,#fffdf6,#f3e6d0);
+    box-shadow:0 1px 0 #fff inset,3px 4px 0 #cdb38e,4px 6px 0 #7a5233,6px 9px 10px rgba(0,0,0,.25);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,filter .2s}
+  .peca.presa{filter:brightness(.62) saturate(.7);cursor:default}
+  .peca:not(.presa):active{transform:translateY(2px)}
+  .peca .rosto{width:76%;aspect-ratio:1;border-radius:50%;background-size:260%;background-position:50% 17%;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--cor,#ff6fa5)}
+  .peca .doce{font-size:var(--fs,28px);line-height:1}
+  .peca.dica{animation:dica .8s 3}
+  .peca.some{animation:some .35s forwards}
+  @keyframes dica{50%{transform:translateY(-6px);box-shadow:0 0 0 4px var(--amarelo),0 0 18px 6px rgba(255,213,79,.9)}}
+  @keyframes some{to{transform:scale(1.25);opacity:0}}
+  .ferr{display:flex;gap:14px;justify-content:center;margin:14px auto 0}
+  .ferr button{position:relative;width:64px;height:64px;border-radius:50%;border:0;font-size:26px;cursor:pointer;background:radial-gradient(circle at 35% 30%,#8d5a36,#5c3317);box-shadow:0 5px 0 var(--choco-dk);color:#fff}
+  .ferr button:active{transform:translateY(3px);box-shadow:none}
+  .ferr button:disabled{opacity:.45;cursor:not-allowed}
+  .ferr button span{position:absolute;top:-6px;right:-6px;background:var(--rosa);color:#fff;border-radius:999px;font-size:13px;font-weight:800;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff}
+  .ferr small{display:block;text-align:center;font-weight:700;font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Mahjong da Doceria<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="topo2"><span>Fase <b id="fase">1</b></span><span>🍬 Doçura: <b id="pontos">0</b></span><span>Peças: <b id="resta">0</b></span></div>
+  <div class="bandeja" id="bandeja" aria-label="Bandeja"></div>
+  <div class="area" id="area" aria-label="Peças do mahjong"></div>
+  <p class="jd-aviso" id="aviso" aria-live="polite">Toque nas peças claras. Duas iguais na bandeja somem!</p>
+  <div class="ferr">
+    <div><button type="button" id="b-desfaz" aria-label="Desfazer">↩️<span id="n-desfaz">3</span></button><small>Voltar</small></div>
+    <div><button type="button" id="b-dica" aria-label="Dica">💡<span id="n-dica">3</span></button><small>Dica</small></div>
+    <div><button type="button" id="b-mistura" aria-label="Misturar">🔀<span id="n-mistura">2</span></button><small>Misturar</small></div>
+    <div><button type="button" id="b-novo" aria-label="Recomeçar a fase">🔄</button><small>Recomeçar</small></div>
+  </div>
+</main>
+
+<div class="jd-modal" id="fim" role="dialog" aria-modal="true" aria-labelledby="fim-t">
+  <div class="jd-caixa">
+    <h2 id="fim-t"></h2>
+    <p id="fim-p"></p>
+    <div class="jd-acoes">
+      <button type="button" class="jd-btn" id="fim-ok"></button>
+      <button type="button" class="jd-btn choco" id="fim-volta" style="display:none">↩️ Desfazer a última</button>
+    </div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor.</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const VAGAS = 5;
+  const CORES = ['#ff6fa5', '#4fd1c5', '#ffd54f', '#b388ff', '#ff8a65', '#81c784'];
+  const DOCES = ['🍬', '🍭', '🍫', '🧁', '🍩', '🍪', '🍰', '🍓', '🍒', '🍯'];
+  // símbolos: rostos da turma + docinhos
+  const SIMBOLOS = JD.TURMA.map((p, i) => ({ tipo: 'rosto', id: p[0], cor: CORES[i % CORES.length] })).concat(DOCES.map((d) => ({ tipo: 'doce', d })));
+
+  let fase = JD.ler('mahjong-fase', 1), pontos = JD.ler('mahjong-pontos', 0);
+  let pecas = [], bandeja = [], hist = [], usos = {}, fim = false;
+
+  // ---------- montagem da fase ----------
+  // posições em meias-casas: uma peça ocupa 2x2; z = camada
+  function formato(n) {
+    const cols = Math.min(6, 4 + Math.floor(n / 3)), lins = Math.min(8, 5 + Math.floor(n / 2));
+    const camadas = Math.min(4, 2 + Math.floor(n / 3));
+    const pos = [];
+    for (let j = 0; j < lins; j++) for (let i = 0; i < cols; i++) pos.push({ x: i * 2, y: j * 2, z: 0 });
+    for (let z = 1; z < camadas; z++) {
+      const desl = z % 2 ? 1 : 0, mx = cols - (desl ? 1 : 0) - (z > 1 ? 1 : 0), my = lins - (desl ? 1 : 0) - (z > 1 ? 1 : 0);
+      for (let j = 0; j < my; j++) for (let i = 0; i < mx; i++) {
+        if (Math.random() < 0.72 - z * 0.08) pos.push({ x: i * 2 + desl + (z > 1 ? 1 - desl : 0), y: j * 2 + desl + (z > 1 ? 1 - desl : 0), z });
+      }
+    }
+    return pos;
+  }
+  const cobre = (a, b) => a.z > b.z && Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
+  function livres(lista) { return lista.filter((p) => !p.fora && !lista.some((q) => !q.fora && q !== p && cobre(q, p))); }
+
+  function montaFase() {
+    for (let tent = 0; tent < 60; tent++) {
+      let pos = formato(fase);
+      if (pos.length % 2) pos.pop();
+      pos.forEach((p) => { p.fora = false; p.s = null; });
+      // distribui os símbolos em pares, simulando uma ordem de retirada possível (assim sempre tem solução)
+      const qtd = Math.min(SIMBOLOS.length, 6 + fase);
+      const escolha = SIMBOLOS.slice().sort(() => Math.random() - 0.5).slice(0, qtd);
+      let k = 0, ok = true;
+      while (pos.some((p) => !p.fora)) {
+        const lv = livres(pos);
+        if (lv.length < 2) { ok = false; break; }
+        lv.sort(() => Math.random() - 0.5);
+        const s = escolha[k++ % escolha.length];
+        lv[0].s = s; lv[1].s = s; lv[0].fora = lv[1].fora = true;
+      }
+      if (!ok) continue;
+      pos.forEach((p, i) => { p.fora = false; p.id = i; });
+      pecas = pos; bandeja = []; hist = []; fim = false;
+      usos = { desfaz: 3, dica: 3, mistura: 2 };
+      $('fase').textContent = fase; $('fim').classList.remove('ativa');
+      $('aviso').textContent = 'Toque nas peças claras. Duas iguais na bandeja somem!';
+      desenha(); return;
+    }
+  }
+
+  // ---------- desenho ----------
+  function rosto(s) {
+    if (s.tipo === 'rosto') return `<span class="rosto" style="background-image:url(${JD.img(s.id)});--cor:${s.cor}"></span>`;
+    return `<span class="doce">${s.d}</span>`;
+  }
+  const igual = (a, b) => a.tipo === b.tipo && (a.id || a.d) === (b.id || b.d);
+  function desenha() {
+    const area = $('area'), vivos = pecas.filter((p) => !p.fora);
+    const maxX = Math.max(...pecas.map((p) => p.x)) + 2, maxY = Math.max(...pecas.map((p) => p.y)) + 2;
+    const larg = Math.min(window.innerWidth * 0.94, 520), meio = larg / (maxX + 0.6), alt = meio * 2 * 1.3;
+    area.style.width = larg + 'px'; area.style.height = (maxY * alt / 2 + alt * 0.15 + 14) + 'px';
+    area.innerHTML = '';
+    const lv = new Set(livres(pecas));
+    vivos.slice().sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x).forEach((p) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'peca'; b.dataset.id = p.id;
+      const w = meio * 2 - 3, h = alt - 3;
+      b.style.cssText = `left:${p.x * meio - p.z * 4}px;top:${p.y * alt / 2 - p.z * 6}px;width:${w}px;height:${h}px;z-index:${p.z * 100 + p.y};--fs:${w * 0.52}px`;
+      b.innerHTML = rosto(p.s);
+      if (!lv.has(p)) { b.classList.add('presa'); b.setAttribute('aria-label', 'Peça presa'); }
+      b.addEventListener('click', () => toca(p));
+      area.appendChild(b);
+    });
+    const bj = $('bandeja'); bj.innerHTML = '';
+    for (let i = 0; i < VAGAS; i++) {
+      const v = document.createElement('div'); v.className = 'vaga';
+      if (bandeja[i]) v.innerHTML = `<span class="peca">${rosto(bandeja[i].s)}</span>`;
+      bj.appendChild(v);
+    }
+    $('resta').textContent = vivos.length + bandeja.length; $('pontos').textContent = pontos;
+    ['desfaz', 'dica', 'mistura'].forEach((k) => { $('n-' + k).textContent = usos[k]; $('b-' + k).disabled = usos[k] <= 0 || fim; });
+    if (!hist.length) $('b-desfaz').disabled = true;
+  }
+
+  // ---------- jogada ----------
+  function toca(p) {
+    if (fim || p.fora || !livres(pecas).includes(p)) return;
+    hist.push({ p, bandeja: bandeja.slice(), pontos });
+    p.fora = true;
+    const par = bandeja.findIndex((b) => igual(b.s, p.s));
+    if (par >= 0) {
+      bandeja.splice(par, 1); pontos += 10; JD.som('come');
+      $('aviso').textContent = ['Delícia! 🍬', 'Combinou! ✨', 'Isso aí! 🎉', 'Muito bem! 🍭'][Math.floor(Math.random() * 4)];
+    } else { bandeja.push(p); JD.som('clique'); }
+    desenha();
+    if (!pecas.some((q) => !q.fora) && !bandeja.length) return venceu();
+    if (bandeja.length >= VAGAS) return perdeu();
+  }
+  function venceu() {
+    fim = true; pontos += 50; JD.gravar('mahjong-pontos', pontos);
+    fase++; JD.gravar('mahjong-fase', fase);
+    $('fim-t').textContent = '🏆 Fase completa!'; $('fim-p').textContent = `Você limpou a doceria! +50 de doçura. Total: ${pontos}.`;
+    $('fim-ok').textContent = '➜ Próxima fase'; $('fim-volta').style.display = 'none';
+    JD.som('vitoria'); JD.confete(); $('fim').classList.add('ativa'); desenha();
+  }
+  function perdeu() {
+    fim = true; JD.som('derrota');
+    $('fim-t').textContent = '😮 A bandeja encheu!'; $('fim-p').textContent = 'Não sobrou lugar para combinar. Tente de novo ou desfaça a última jogada.';
+    $('fim-ok').textContent = '🔄 Tentar de novo'; $('fim-volta').style.display = usos.desfaz > 0 ? '' : 'none';
+    $('fim').classList.add('ativa'); desenha();
+  }
+  function desfaz() {
+    if (!hist.length || usos.desfaz <= 0) return;
+    const h = hist.pop(); h.p.fora = false; bandeja = h.bandeja; pontos = h.pontos; usos.desfaz--; fim = false;
+    $('fim').classList.remove('ativa'); $('aviso').textContent = 'Jogada desfeita.'; desenha();
+  }
+  function dica() {
+    if (fim || usos.dica <= 0) return;
+    const lv = livres(pecas);
+    let alvo = null;
+    for (const b of bandeja) { const m = lv.find((p) => igual(p.s, b.s)); if (m) { alvo = [m]; break; } }
+    if (!alvo) for (let i = 0; i < lv.length && !alvo; i++) for (let j = i + 1; j < lv.length; j++) if (igual(lv[i].s, lv[j].s)) { alvo = [lv[i], lv[j]]; break; }
+    if (!alvo) { $('aviso').textContent = 'Nenhum par livre agora. Experimente misturar! 🔀'; return; }
+    usos.dica--; desenha();
+    alvo.forEach((p) => { const el = document.querySelector(`.peca[data-id="${p.id}"]`); if (el) el.classList.add('dica'); });
+    $('aviso').textContent = 'Olha essas peças pulando! 💡';
+  }
+  function mistura() {
+    if (fim || usos.mistura <= 0) return;
+    const vivos = pecas.filter((p) => !p.fora);
+    for (let t = 0; t < 40; t++) {
+      // embaralha os símbolos das peças que restam, mantendo uma solução possível com a bandeja atual
+      const simbs = vivos.map((p) => p.s).sort(() => Math.random() - 0.5);
+      vivos.forEach((p, i) => { p.s = simbs[i]; });
+      if (resolvivel()) break;
+    }
+    usos.mistura--; hist = []; JD.som('move'); $('aviso').textContent = 'Misturado! 🔀'; desenha();
+  }
+  function resolvivel() {
+    // busca gulosa rápida: sempre combina quando possível
+    const cp = pecas.map((p) => ({ ...p })), bj = bandeja.map((b) => b.s);
+    for (let passo = 0; passo < 400; passo++) {
+      if (!cp.some((p) => !p.fora)) return true;
+      const lv = livres(cp);
+      let m = lv.find((p) => bj.some((s) => igual(s, p.s)));
+      if (!m) for (let i = 0; i < lv.length && !m; i++) if (lv.some((q, j) => j !== i && igual(q.s, lv[i].s))) m = lv[i];
+      if (!m) m = lv[0];
+      if (!m) return false;
+      m.fora = true;
+      const k = bj.findIndex((s) => igual(s, m.s));
+      if (k >= 0) bj.splice(k, 1); else bj.push(m.s);
+      if (bj.length >= VAGAS) return false;
+    }
+    return false;
+  }
+
+  $('b-desfaz').addEventListener('click', desfaz);
+  $('fim-volta').addEventListener('click', desfaz);
+  $('b-dica').addEventListener('click', dica);
+  $('b-mistura').addEventListener('click', mistura);
+  $('b-novo').addEventListener('click', montaFase);
+  $('fim-ok').addEventListener('click', montaFase);
+  window.addEventListener('resize', desenha);
+  montaFase();
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
