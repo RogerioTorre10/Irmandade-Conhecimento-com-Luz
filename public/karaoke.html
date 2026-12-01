@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Karaokê da Irmandade</title>
+<meta name="description" content="Karaokê da Irmandade Conhecimento com Luz: cante as músicas de A S Torres" />
+<meta name="theme-color" content="#120b24" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+  :root{--ouro:#f7d58b;--rosa:#ff6fa5;--lilas:#b388ff;--tinta:#f3eefc;--suave:#a99cc4}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--tinta);min-height:100vh;
+    background:
+      radial-gradient(600px 400px at 20% -5%,rgba(255,111,165,.35),transparent 70%),
+      radial-gradient(600px 400px at 80% -5%,rgba(179,136,255,.35),transparent 70%),
+      radial-gradient(900px 500px at 50% 110%,rgba(247,213,139,.15),transparent 70%),
+      #120b24;
+    background-attachment:fixed;
+  }
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:900px;margin:0 auto;padding:12px 14px}
+  header a{color:var(--tinta);text-decoration:none;border:1px solid rgba(247,213,139,.5);border-radius:999px;padding:8px 14px;font-size:14px}
+  h1{margin:0;font-size:clamp(22px,5vw,34px);text-align:center;flex:1;color:var(--ouro);text-shadow:0 0 18px rgba(247,213,139,.5)}
+  h1 small{display:block;font-size:.42em;color:var(--suave);letter-spacing:2px;text-transform:uppercase}
+  main{max-width:900px;margin:0 auto;padding:0 14px 30px}
+
+  .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:8px 0 18px}
+  .musica{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .musica[aria-pressed="true"]{border-color:var(--ouro);box-shadow:0 0 16px rgba(247,213,139,.35)}
+  .musica .disco{width:52px;height:52px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:inset 0 0 0 6px rgba(0,0,0,.25)}
+  .musica b{display:block;font-size:17px}
+  .musica span{font-size:13px;color:var(--suave)}
+  .embreve{font-size:14px;color:var(--suave);text-align:center;margin:0 0 14px}
+
+  .palco{position:relative;border-radius:22px;padding:22px 16px;min-height:330px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.12);overflow:hidden}
+  .palco::before{content:"";position:absolute;inset:-40% 20% auto 20%;height:120%;background:radial-gradient(closest-side,rgba(247,213,139,.18),transparent);pointer-events:none}
+  .titulo-musica{font-size:15px;color:var(--suave);margin-bottom:12px;letter-spacing:1px}
+  .secao{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--lilas);min-height:16px;margin-bottom:6px}
+  .linha{margin:6px 0;line-height:1.25;transition:all .25s}
+  .linha.ant{font-size:clamp(14px,3.4vw,19px);color:rgba(243,238,252,.35)}
+  .linha.atual{font-size:clamp(24px,6.4vw,42px);font-weight:800;
+    background:linear-gradient(90deg,var(--ouro) 0 var(--p,0%),#fff var(--p,0%) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 10px rgba(247,213,139,.35))}
+  .linha.prox{font-size:clamp(16px,4vw,24px);color:rgba(243,238,252,.7)}
+  .contagem{font-size:44px;font-weight:900;color:var(--rosa);min-height:54px}
+
+  .controles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:16px}
+  .btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:999px;padding:11px 18px;cursor:pointer;color:#120b24;background:var(--ouro);box-shadow:0 4px 0 #a8823d}
+  .btn:active{transform:translateY(3px);box-shadow:none}
+  .btn.sec{background:rgba(255,255,255,.1);color:var(--tinta);box-shadow:0 4px 0 rgba(0,0,0,.4)}
+  .btn.rosa{background:var(--rosa);color:#fff;box-shadow:0 4px 0 #b83a6c}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .barra{width:100%;display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:var(--suave)}
+  .barra input{flex:1;accent-color:var(--ouro)}
+  .guia{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--suave)}
+  .guia input[type=range]{width:110px;accent-color:var(--rosa)}
+  .grava{margin-top:14px;text-align:center;font-size:14px;color:var(--suave)}
+  .rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff1744;margin-right:6px;animation:pisca 1s infinite}
+  @keyframes pisca{50%{opacity:.2}}
+  footer{text-align:center;font-size:12px;color:var(--suave);padding:10px 14px 24px}
+</style>
+</head>
+<body>
+<header>
+  <a href="/jogos">⬅ Jogos</a>
+  <h1>🎤 Karaokê<small>Irmandade · Conhecimento com Luz</small></h1>
+  <span style="width:70px" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="lista" id="lista" role="group" aria-label="Escolha a música"></div>
+  <p class="embreve">Mais músicas da Irmandade chegando em breve!</p>
+
+  <section class="palco" aria-live="polite">
+    <div class="titulo-musica" id="tituloM">Escolha uma música</div>
+    <div class="contagem" id="contagem"></div>
+    <div class="secao" id="secao"></div>
+    <div class="linha ant" id="lAnt"></div>
+    <div class="linha atual" id="lAtual">Aperte ▶ e cante junto!</div>
+    <div class="linha prox" id="lProx"></div>
+    <div class="barra"><span id="tAtual">0:00</span><input type="range" id="pos" min="0" max="100" step="0.1" value="0" aria-label="Posição da música" /><span id="tTotal">0:00</span></div>
+  </section>
+
+  <div class="controles">
+    <button type="button" class="btn" id="play">▶ Cantar</button>
+    <button type="button" class="btn sec" id="inicio">⏮ Do começo</button>
+    <label class="guia"><input type="checkbox" id="guiaOn" /> Voz guia <input type="range" id="guiaVol" min="0" max="1" step="0.05" value="0.35" aria-label="Volume da voz guia" /></label>
+  </div>
+  <div class="controles">
+    <button type="button" class="btn rosa" id="gravar">🎙️ Gravar minha voz</button>
+    <button type="button" class="btn sec" id="ouvir" disabled>🔊 Ouvir minha apresentação</button>
+  </div>
+  <p class="grava" id="gravaInfo">Use fone de ouvido para gravar: assim só a sua voz entra no microfone.</p>
+</main>
+<footer>Músicas e letras © A S Torres · Irmandade Conhecimento com Luz. Todos os direitos reservados.</footer>
+
+<audio id="instr" preload="auto"></audio>
+<audio id="voz" preload="auto"></audio>
+<audio id="minhaVoz"></audio>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const instr = $('instr'), voz = $('voz'), minha = $('minhaVoz');
+  let musicas = [], atual = null, letra = [], rec = null, partes = [], gravando = false, ouvindo = false;
+  const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  fetch('/assets/karaoke/musicas.json', { cache: 'no-store' }).then((r) => r.json()).then((ms) => {
+    musicas = ms; const l = $('lista');
+    ms.forEach((m, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'musica'; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = `<span class="disco" style="background:${m.cor || '#7e57c2'}">🎵</span><span><b>${m.titulo}</b><span>${m.autor} · ${m.estilo || ''}</span></span>`;
+      b.addEventListener('click', () => escolhe(i));
+      l.appendChild(b);
+    });
+    const q = new URLSearchParams(location.search).get('musica');
+    escolhe(Math.max(0, ms.findIndex((m) => m.id === q)));
+  });
+
+  function escolhe(i) {
+    para(); atual = musicas[i];
+    document.querySelectorAll('.musica').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    $('tituloM').textContent = `${atual.titulo} · ${atual.autor}`;
+    const base = `/assets/karaoke/${atual.id}/`;
+    instr.src = base + 'instrumental.mp3'; voz.src = base + 'voz.mp3';
+    partes = []; $('ouvir').disabled = true;
+    fetch(base + 'letra.json').then((r) => r.json()).then((l) => { letra = l; mostra(0); });
+  }
+
+  function mostra(t) {
+    let i = -1;
+    for (let k = 0; k < letra.length; k++) if (letra[k].t <= t + 0.05) i = k;
+    const cur = letra[i], prox = letra[i + 1];
+    const cantando = cur && t <= cur.f + 0.6;
+    // contagem regressiva antes da primeira linha e nos intervalos longos
+    const alvo = cantando ? null : prox;
+    const falta = alvo ? alvo.t - t : 99;
+    $('contagem').textContent = !instr.paused && falta <= 3 && falta > 0 && (!cur || alvo.t - (cur ? cur.f : 0) > 4) ? Math.ceil(falta) : '';
+    if (cantando) {
+      $('lAnt').textContent = letra[i - 1] ? letra[i - 1].txt : '';
+      $('lAtual').textContent = cur.txt;
+      $('lProx').textContent = prox ? prox.txt : '';
+      $('secao').textContent = cur.s || '';
+      const p = Math.min(100, Math.max(0, (t - cur.t) / (cur.f - cur.t) * 100));
+      $('lAtual').style.setProperty('--p', p + '%');
+    } else {
+      $('lAnt').textContent = cur ? cur.txt : '';
+      $('lAtual').textContent = prox ? (instr.paused && t < 0.1 ? 'Aperte ▶ e cante junto!' : '♪ ♪ ♪') : (t > 1 ? '🎉 Fim! Você arrasou!' : '');
+      $('lProx').textContent = prox ? prox.txt : '';
+      $('secao').textContent = ''; $('lAtual').style.setProperty('--p', '0%');
+    }
+    $('tAtual').textContent = fmt(t); $('tTotal').textContent = fmt(instr.duration);
+    if (instr.duration) $('pos').value = t / instr.duration * 100;
+  }
+
+  function laco() {
+    if (instr.paused) return;
+    const t = instr.currentTime;
+    if ($('guiaOn').checked && Math.abs(voz.currentTime - t) > 0.15) voz.currentTime = t;
+    if (ouvindo && Math.abs(minha.currentTime - t) > 0.2) minha.currentTime = t;
+    mostra(t); requestAnimationFrame(laco);
+  }
+  function toca() {
+    instr.play().then(() => {
+      if ($('guiaOn').checked) { voz.currentTime = instr.currentTime; voz.volume = Number($('guiaVol').value); voz.play().catch(() => {}); }
+      $('play').textContent = '⏸ Pausar'; requestAnimationFrame(laco);
+    }).catch(() => {});
+  }
+  function para() {
+    instr.pause(); voz.pause(); minha.pause(); $('play').textContent = '▶ Cantar';
+    if (gravando) paraGravacao();
+    ouvindo = false;
+  }
+  $('play').addEventListener('click', () => instr.paused ? toca() : para());
+  $('inicio').addEventListener('click', () => { para(); instr.currentTime = 0; voz.currentTime = 0; mostra(0); });
+  $('pos').addEventListener('input', (e) => { if (!instr.duration) return; const t = e.target.value / 100 * instr.duration; instr.currentTime = t; voz.currentTime = t; mostra(t); });
+  $('guiaOn').addEventListener('change', (e) => { if (e.target.checked && !instr.paused) { voz.currentTime = instr.currentTime; voz.volume = Number($('guiaVol').value); voz.play().catch(() => {}); } else voz.pause(); });
+  $('guiaVol').addEventListener('input', (e) => { voz.volume = Number(e.target.value); });
+  instr.addEventListener('ended', () => { para(); mostra(instr.duration); });
+  instr.addEventListener('loadedmetadata', () => mostra(0));
+  instr.addEventListener('seeked', () => mostra(instr.currentTime));
+
+  // ---------- gravação ----------
+  $('gravar').addEventListener('click', async () => {
+    if (gravando) { para(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { $('gravaInfo').textContent = 'Este navegador não permite gravar. Tente pelo Chrome.'; return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      partes = []; rec = new MediaRecorder(stream);
+      rec.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        minha.src = URL.createObjectURL(new Blob(partes, { type: rec.mimeType || 'audio/webm' }));
+        $('ouvir').disabled = !partes.length;
+        $('gravaInfo').textContent = 'Gravação pronta! Toque em "Ouvir minha apresentação".';
+      };
+      para(); instr.currentTime = 0; voz.currentTime = 0;
+      rec.start(); gravando = true;
+      $('gravar').textContent = '⏹ Parar gravação';
+      $('gravaInfo').innerHTML = '<span class="rec"></span>Gravando… cante junto!';
+      toca();
+    } catch (_) { $('gravaInfo').textContent = 'Não consegui usar o microfone. Verifique a permissão do navegador.'; }
+  });
+  function paraGravacao() {
+    gravando = false; $('gravar').textContent = '🎙️ Gravar minha voz';
+    if (rec && rec.state !== 'inactive') rec.stop();
+  }
+  $('ouvir').addEventListener('click', () => {
+    para(); instr.currentTime = 0; minha.currentTime = 0; ouvindo = true;
+    instr.play().then(() => { minha.play().catch(() => {}); $('play').textContent = '⏸ Pausar'; requestAnimationFrame(laco); });
+  });
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
