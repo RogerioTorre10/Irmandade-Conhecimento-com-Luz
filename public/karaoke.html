@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Karaokê da Irmandade</title>
-<meta name="description" content="Karaokê da Irmandade Conhecimento com Luz: cante as músicas de A S Torres" />
+<meta name="description" content="Karaokê da Irmandade Conhecimento com Luz: cante as músicas de Rogério A S Torres" />
 <meta name="theme-color" content="#120b24" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <style>
@@ -41,9 +41,9 @@
   .secao{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--lilas);min-height:16px;margin-bottom:6px}
   .linha{margin:6px 0;line-height:1.25;transition:all .25s}
   .linha.ant{font-size:clamp(14px,3.4vw,19px);color:rgba(243,238,252,.35)}
-  .linha.atual{font-size:clamp(24px,6.4vw,42px);font-weight:800;
-    background:linear-gradient(90deg,var(--ouro) 0 var(--p,0%),#fff var(--p,0%) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 0 10px rgba(247,213,139,.35))}
+  .linha.atual{font-size:clamp(24px,6.4vw,42px);font-weight:800;color:#fff}
+  .linha.atual .pal{display:inline-block;margin:0 .12em;background:linear-gradient(90deg,var(--ouro) 0 var(--p,0%),#fff var(--p,0%) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .linha.atual .pal.feita{filter:drop-shadow(0 0 8px rgba(247,213,139,.45))}
   .linha.prox{font-size:clamp(16px,4vw,24px);color:rgba(243,238,252,.7)}
   .contagem{font-size:44px;font-weight:900;color:var(--rosa);min-height:54px}
 
@@ -94,7 +94,7 @@
   </div>
   <p class="grava" id="gravaInfo">Use fone de ouvido para gravar: assim só a sua voz entra no microfone.</p>
 </main>
-<footer>Músicas e letras © A S Torres · Irmandade Conhecimento com Luz. Todos os direitos reservados.</footer>
+<footer>Músicas e letras © Rogério A S Torres · Irmandade Conhecimento com Luz. Todos os direitos reservados.</footer>
 
 <audio id="instr" preload="auto"></audio>
 <audio id="voz" preload="auto"></audio>
@@ -105,6 +105,8 @@
   const $ = (id) => document.getElementById(id);
   const instr = $('instr'), voz = $('voz'), minha = $('minhaVoz');
   let musicas = [], atual = null, letra = [], rec = null, partes = [], gravando = false, ouvindo = false;
+  const palavras = (t) => t.split(/\s+/).filter(Boolean);
+  const sil = (w) => Math.max(1, (w.toLowerCase().match(/[aeiouáéíóúâêôãõà]+/g) || []).length);
   const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   fetch('/assets/karaoke/musicas.json', { cache: 'no-store' }).then((r) => r.json()).then((ms) => {
@@ -140,16 +142,27 @@
     $('contagem').textContent = !instr.paused && falta <= 3 && falta > 0 && (!cur || alvo.t - (cur ? cur.f : 0) > 4) ? Math.ceil(falta) : '';
     if (cantando) {
       $('lAnt').textContent = letra[i - 1] ? letra[i - 1].txt : '';
-      $('lAtual').textContent = cur.txt;
+      if ($('lAtual').dataset.i !== String(i)) {
+        $('lAtual').dataset.i = i; $('lAtual').innerHTML = '';
+        palavras(cur.txt).forEach((w) => { const sp = document.createElement('span'); sp.className = 'pal'; sp.textContent = w; $('lAtual').appendChild(sp); });
+      }
       $('lProx').textContent = prox ? prox.txt : '';
       $('secao').textContent = cur.s || '';
-      const p = Math.min(100, Math.max(0, (t - cur.t) / (cur.f - cur.t) * 100));
-      $('lAtual').style.setProperty('--p', p + '%');
+      // cada palavra acende no seu tempo (proporcional ao tamanho da palavra)
+      const prog = Math.min(1, Math.max(0, (t - cur.t) / (cur.f - cur.t)));
+      const sps = $('lAtual').querySelectorAll('.pal'), pesos = [...sps].map((x) => sil(x.textContent)), tot = pesos.reduce((a, b) => a + b, 0);
+      let acum = 0;
+      sps.forEach((x, k) => {
+        const ini = acum / tot, fim = (acum + pesos[k]) / tot; acum += pesos[k];
+        const pp = Math.min(1, Math.max(0, (prog - ini) / (fim - ini)));
+        x.style.setProperty('--p', (pp * 100) + '%'); x.classList.toggle('feita', pp >= 1);
+      });
     } else {
       $('lAnt').textContent = cur ? cur.txt : '';
+      $('lAtual').dataset.i = '';
       $('lAtual').textContent = prox ? (instr.paused && t < 0.1 ? 'Aperte ▶ e cante junto!' : '♪ ♪ ♪') : (t > 1 ? '🎉 Fim! Você arrasou!' : '');
       $('lProx').textContent = prox ? prox.txt : '';
-      $('secao').textContent = ''; $('lAtual').style.setProperty('--p', '0%');
+      $('secao').textContent = '';
     }
     $('tAtual').textContent = fmt(t); $('tTotal').textContent = fmt(instr.duration);
     if (instr.duration) $('pos').value = t / instr.duration * 100;
