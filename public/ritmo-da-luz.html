@@ -86,11 +86,14 @@
   </div>
 
   <div class="opcoes">
+    <label><input type="checkbox" id="somOn" checked /> 🔔 Bolinhas tocam a nota</label>
+    <label><input type="checkbox" id="vozAcerto" checked /> 🎤 A voz só canta quando você acerta</label>
     <label><input type="checkbox" id="vozOn" checked /> Com a voz do cantor</label>
   </div>
 
   <div class="comecar"><button class="btn" id="btnComecar" disabled>▶ Começar</button></div>
   <p class="como">Toque na faixa de luz quando a nota chegar na linha brilhante.<br>
+  Cada acerto toca a nota da melodia e faz o cantor cantar. Errou? A voz some até você acertar de novo!<br>
   No computador, use as teclas <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> (ou as setas ← ↓ ↑ →).</p>
 </section>
 
@@ -144,6 +147,41 @@
   const cv = $('tela'), ctx = cv.getContext('2d');
   const brilho = [0, 0, 0, 0], apertada = [false, false, false, false];
   let faiscas = [], julgTimer = 0, relogio = { audio: 0, perf: 0 };
+  let ac = null, ganhoVoz = null, ganhoSino = null, transp = 0;
+  function prepararAudio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const fonte = ac.createMediaElementSource(voz);
+      ganhoVoz = ac.createGain(); ganhoVoz.gain.value = 1;
+      fonte.connect(ganhoVoz).connect(ac.destination);
+      ganhoSino = ac.createGain(); ganhoSino.gain.value = 0.55; ganhoSino.connect(ac.destination);
+    } catch (e) { ac = null; }
+  }
+  // voz liga/desliga suave conforme acertos
+  function vozAlvo(v) {
+    if (!$('vozOn').checked) v = 0;
+    if (ganhoVoz) { const t = ac.currentTime; ganhoVoz.gain.cancelScheduledValues(t); ganhoVoz.gain.setTargetAtTime(v, t, v > 0.5 ? 0.03 : 0.12); }
+    else voz.volume = v;
+  }
+  // sino com a altura da nota (ou batida suave quando a nota nao tem altura)
+  function sino(midi, forca) {
+    if (!ac || !$('somOn').checked) return;
+    const t = ac.currentTime, g = ac.createGain();
+    g.connect(ganhoSino);
+    if (midi) {
+      const f = 440 * Math.pow(2, (midi + transp - 69) / 12);
+      for (const [mult, tipo, vol] of [[1, 'sine', 0.5], [2, 'triangle', 0.12], [3, 'sine', 0.05]]) {
+        const o = ac.createOscillator(); o.type = tipo; o.frequency.value = f * mult;
+        const og = ac.createGain(); og.gain.value = vol; o.connect(og).connect(g); o.start(t); o.stop(t + 0.6);
+      }
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.9 * (0.6 + 0.4 * forca), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+    } else {
+      const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.12);
+      o.connect(g); o.start(t); o.stop(t + 0.2);
+      g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+    }
+  }
 
   const recKey = (id, n) => `ritmoLuz:${id}:${n}`;
   function lerRec(id, n) { try { return Number(localStorage.getItem(recKey(id, n)) || 0); } catch (e) { return 0; } }
@@ -172,7 +210,7 @@
   document.querySelectorAll('.nivel').forEach((b) => b.addEventListener('click', () => {
     nivel = b.dataset.n; document.querySelectorAll('.nivel').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); montarLista();
   }));
-  $('btnComecar').addEventListener('click', () => escolhida && iniciar());
+  $('btnComecar').addEventListener('click', () => { if (!escolhida) return; prepararAudio(); iniciar(); });
 
   // ---------- preparo ----------
   async function iniciar() {
@@ -180,10 +218,14 @@
     const dados = await fetch(base + 'notas.json').then((r) => r.json());
     const cfg = NIVEIS[nivel];
     let ult = -9; notas = [];
-    for (const [t, p] of dados.notas) {
+    for (const [t, p, forca, midi] of dados.notas) {
       if (t - ult < cfg.gap) continue;
-      notas.push({ t, p, feita: false, perdida: false }); ult = t;
+      notas.push({ t, p, forca: forca || 0.6, midi: midi || null, feita: false, perdida: false }); ult = t;
     }
+    // leva a melodia para uma regiao agradavel de sino (perto do Re5)
+    const alts = notas.map((n) => n.midi).filter(Boolean).sort((a, b) => a - b);
+    const med = alts.length ? alts[Math.floor(alts.length / 2)] : 72;
+    transp = Math.round((74 - med) / 12) * 12;
     if (instr.dataset.id !== escolhida.id) { instr.src = base + 'instrumental.mp3'; voz.src = base + 'voz.mp3'; instr.dataset.id = escolhida.id; }
     $('nomeMusica').textContent = escolhida.titulo;
     $('jogo').classList.add('on'); document.body.style.overflow = 'hidden';
@@ -202,7 +244,7 @@
   }
   function tocar(t) {
     instr.currentTime = t; voz.currentTime = t;
-    voz.volume = 1; voz.muted = !$('vozOn').checked;
+    voz.volume = 1; voz.muted = false; vozAlvo(1);
     estado = 'jogando';
     instr.play().catch(() => {}); voz.play().catch(() => {});
     relogio = { audio: t, perf: performance.now() };
@@ -311,6 +353,8 @@
     }
     if (!melhor || dmin > ERRO * cfg.janela) return;      // toque fora de hora: sem castigo
     melhor.feita = true;
+    sino(melhor.midi, melhor.forca);
+    if ($('vozAcerto').checked) vozAlvo(1);
     if (dmin <= PERF * cfg.janela) { acertou(p, 'PERFEITO!', 300, '#f7d58b'); nPerf++; }
     else if (dmin <= OTIMO * cfg.janela) { acertou(p, 'ÓTIMO!', 150, '#5fd4ff'); nOtimo++; }
     else { acertou(p, 'BOM', 60, '#b388ff'); nOtimo++; }
@@ -329,6 +373,7 @@
   }
   function errou() {
     nErro++; combo = 0; $('combo').textContent = ''; mostrarJulg('ops…', '#a99cc4');
+    if ($('vozAcerto').checked) vozAlvo(0.06);
   }
   function mostrarJulg(txt, cor) { const j = $('julg'); j.textContent = txt; j.style.color = cor; julgTimer = performance.now() + 450; }
 
@@ -357,11 +402,11 @@
     $('jogo').classList.remove('on'); document.body.style.overflow = ''; montarLista();
   }
   $('btnPausa').addEventListener('click', pausar);
-  $('btnContinuar').addEventListener('click', continuar);
+  $('btnContinuar').addEventListener('click', () => { prepararAudio(); continuar(); });
   $('btnReiniciar').addEventListener('click', () => { $('telaPausa').classList.remove('on'); instr.pause(); voz.pause(); iniciar(); });
   $('btnSair').addEventListener('click', sair);
   $('btnMenu').addEventListener('click', sair);
-  $('btnDeNovo').addEventListener('click', () => { $('telaFim').classList.remove('on'); iniciar(); });
+  $('btnDeNovo').addEventListener('click', () => { prepararAudio(); $('telaFim').classList.remove('on'); iniciar(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 
   function fim() {
