@@ -64,6 +64,12 @@
   .stats{display:grid;grid-template-columns:repeat(2,auto);gap:4px 18px;font-size:16px;color:var(--suave)}
   .stats b{color:#fff;text-align:right}
   .linha-btn{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .vidas{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px;max-width:260px;margin-left:auto;margin-right:auto}
+  .vidas i{width:11px;height:11px;border-radius:50%;background:var(--ouro);box-shadow:0 0 8px var(--ouro);transition:all .25s}
+  .vidas i.off{background:rgba(255,255,255,.12);box-shadow:none}
+  .vidas.alerta i:not(.off){background:var(--rosa);box-shadow:0 0 10px var(--rosa);animation:pisca .6s infinite alternate}
+  @keyframes pisca{to{opacity:.35}}
+  .aviso h2.stop{font-size:clamp(54px,16vw,96px);color:var(--rosa);text-shadow:0 0 30px rgba(255,111,165,.8);letter-spacing:4px}
   .contagem{font-size:90px;font-weight:900;color:var(--ouro);text-shadow:0 0 30px rgba(247,213,139,.7)}
 </style>
 </head>
@@ -80,9 +86,9 @@
 
   <div class="passo">2. Escolha o nível</div>
   <div class="niveis">
-    <button class="nivel" data-n="facil" aria-pressed="true"><span class="ico">🌱</span><b>Fácil</b><span>Notas calmas</span></button>
-    <button class="nivel" data-n="normal" aria-pressed="false"><span class="ico">✨</span><b>Normal</b><span>No ritmo</span></button>
-    <button class="nivel" data-n="dificil" aria-pressed="false"><span class="ico">🔥</span><b>Difícil</b><span>Todas as notas</span></button>
+    <button class="nivel" data-n="facil" aria-pressed="true"><span class="ico">🌱</span><b>Fácil</b><span>Notas calmas · 15 💡</span></button>
+    <button class="nivel" data-n="normal" aria-pressed="false"><span class="ico">✨</span><b>Normal</b><span>No ritmo · 10 💡</span></button>
+    <button class="nivel" data-n="dificil" aria-pressed="false"><span class="ico">🔥</span><b>Difícil</b><span>Todas as notas · 6 💡</span></button>
   </div>
 
   <div class="opcoes">
@@ -94,6 +100,7 @@
   <div class="comecar"><button class="btn" id="btnComecar" disabled>▶ Começar</button></div>
   <p class="como">Toque na faixa de luz quando a nota chegar na linha brilhante.<br>
   Cada acerto toca a nota da melodia e faz o cantor cantar. Errou? A voz some até você acertar de novo!<br>
+  Cuidado com as 💡 luzes de vida: cada erro apaga uma e, se todas apagarem, é STOP! A cada 20 acertos seguidos, uma luz volta.<br>
   No computador, use as teclas <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> (ou as setas ← ↓ ↑ →).</p>
 </section>
 
@@ -101,7 +108,7 @@
   <canvas id="tela"></canvas>
   <div class="hud">
     <div class="placar"><span id="pontos">0</span><small>PONTOS</small></div>
-    <div class="meio"><div class="nome" id="nomeMusica"></div><div class="barra"><i id="progresso"></i></div></div>
+    <div class="meio"><div class="nome" id="nomeMusica"></div><div class="barra"><i id="progresso"></i></div><div class="vidas" id="vidas" aria-label="Vidas"></div></div>
     <button id="btnPausa" aria-label="Pausar">⏸</button>
   </div>
   <div class="combo"><div class="n" id="combo"></div><div class="j" id="julg"></div></div>
@@ -134,15 +141,15 @@
   const CORES = ['#f7d58b', '#ff6fa5', '#b388ff', '#5fd4ff'];
   const TECLAS = { d: 0, f: 1, j: 2, k: 3, arrowleft: 0, arrowdown: 1, arrowup: 2, arrowright: 3 };
   const NIVEIS = {
-    facil:   { gap: 0.62, queda: 2.3, janela: 1.5 },
-    normal:  { gap: 0.36, queda: 1.8, janela: 1.15 },
-    dificil: { gap: 0.0,  queda: 1.45, janela: 1.0 },
+    facil:   { gap: 0.62, queda: 2.3, janela: 1.5, vidas: 15 },
+    normal:  { gap: 0.36, queda: 1.8, janela: 1.15, vidas: 10 },
+    dificil: { gap: 0.0,  queda: 1.45, janela: 1.0, vidas: 6 },
   };
   const PERF = 0.07, OTIMO = 0.14, ERRO = 0.2;
 
   let musicas = [], escolhida = null, nivel = 'facil';
   let notas = [], prox = 0, estado = 'menu';
-  let pontos = 0, combo = 0, maxCombo = 0, nPerf = 0, nOtimo = 0, nErro = 0;
+  let pontos = 0, combo = 0, maxCombo = 0, nPerf = 0, nOtimo = 0, nErro = 0, vidas = 0, vidasMax = 0;
   const instr = $('instr'), voz = $('voz');
   const cv = $('tela'), ctx = cv.getContext('2d');
   const brilho = [0, 0, 0, 0], apertada = [false, false, false, false];
@@ -220,6 +227,7 @@
     let ult = -9; notas = [];
     for (const [t, p, forca, midi] of dados.notas) {
       if (t - ult < cfg.gap) continue;
+      if (t < cfg.queda * 0.7) continue;          // da tempo de ver a primeira bolinha descer
       notas.push({ t, p, forca: forca || 0.6, midi: midi || null, feita: false, perdida: false }); ult = t;
     }
     // leva a melodia para uma regiao agradavel de sino (perto do Re5)
@@ -241,6 +249,7 @@
     prox = 0; pontos = 0; combo = 0; maxCombo = 0; nPerf = 0; nOtimo = 0; nErro = 0; faiscas = [];
     notas.forEach((n) => { n.feita = false; n.perdida = false; });
     $('pontos').textContent = '0'; $('combo').textContent = ''; $('julg').textContent = '';
+    vidasMax = NIVEIS[nivel].vidas; vidas = vidasMax; desenharVidas();
   }
   function tocar(t) {
     instr.currentTime = t; voz.currentTime = t;
@@ -362,6 +371,7 @@
   function soltar(p) { apertada[p] = false; }
   function acertou(p, txt, base, cor) {
     combo++; maxCombo = Math.max(maxCombo, combo);
+    if (combo % 20 === 0 && vidas < vidasMax) { vidas++; desenharVidas(); setTimeout(() => mostrarJulg('+1 💡 LUZ DE VOLTA!', '#8ff0b5'), 300); }
     const mult = 1 + Math.min(3, Math.floor(combo / 10));
     pontos += base * mult;
     $('pontos').textContent = pontos.toLocaleString('pt-BR');
@@ -374,7 +384,15 @@
   function errou() {
     nErro++; combo = 0; $('combo').textContent = ''; mostrarJulg('ops…', '#a99cc4');
     if ($('vozAcerto').checked) vozAlvo(0.06);
+    vidas = Math.max(0, vidas - 1); desenharVidas();
+    if (vidas <= 0) setTimeout(stop, 250);
   }
+  function desenharVidas() {
+    const v = $('vidas'); v.innerHTML = '';
+    for (let k = 0; k < vidasMax; k++) { const i = document.createElement('i'); if (k >= vidas) i.className = 'off'; v.appendChild(i); }
+    v.classList.toggle('alerta', vidas > 0 && vidas <= Math.max(2, Math.round(vidasMax * 0.2)));
+  }
+  function stop() { if (estado === 'jogando') fim(true); }
   function mostrarJulg(txt, cor) { const j = $('julg'); j.textContent = txt; j.style.color = cor; julgTimer = performance.now() + 450; }
 
   function pistaDoToque(x) { const g = geom(); const p = Math.floor((x - g.x0) / g.lp); return Math.max(0, Math.min(3, p)); }
@@ -409,12 +427,23 @@
   $('btnDeNovo').addEventListener('click', () => { prepararAudio(); $('telaFim').classList.remove('on'); iniciar(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 
-  function fim() {
+  function fim(parou) {
     estado = 'fim'; instr.pause(); voz.pause();
     const total = notas.length || 1, acc = (nPerf + nOtimo * 0.7) / total;
     const est = acc >= 0.85 ? 5 : acc >= 0.7 ? 4 : acc >= 0.5 ? 3 : acc >= 0.3 ? 2 : 1;
-    $('fimEstrelas').textContent = '★'.repeat(est) + '☆'.repeat(5 - est);
-    $('fimTitulo').textContent = est >= 4 ? 'Você brilhou! ✨' : est >= 3 ? 'Mandou bem! 🎶' : 'Bora de novo? 💪';
+    const h = $('fimTitulo');
+    if (parou) {
+      const pct = instr.duration ? Math.round(instr.currentTime / instr.duration * 100) : 0;
+      h.className = 'stop'; h.textContent = 'STOP!';
+      $('fimEstrelas').textContent = `As luzes apagaram em ${pct}% da música`;
+      $('fimEstrelas').style.fontSize = '18px'; $('fimEstrelas').style.letterSpacing = '0';
+      $('btnDeNovo').textContent = '🔥 Tentar de novo';
+    } else {
+      h.className = ''; h.textContent = est >= 4 ? 'Você brilhou! ✨' : est >= 3 ? 'Mandou bem! 🎶' : 'Bora de novo? 💪';
+      $('fimEstrelas').textContent = '★'.repeat(est) + '☆'.repeat(5 - est);
+      $('fimEstrelas').style.fontSize = ''; $('fimEstrelas').style.letterSpacing = '';
+      $('btnDeNovo').textContent = '↻ Jogar de novo';
+    }
     const rec = lerRec(escolhida.id, nivel);
     if (pontos > rec) gravarRec(escolhida.id, nivel, pontos);
     $('fPontos').textContent = pontos.toLocaleString('pt-BR');
