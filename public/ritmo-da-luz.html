@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Ritmo da Luz • Irmandade</title>
+<meta name="description" content="Ritmo da Luz: toque as notas de luz no ritmo das músicas de Rogério A S Torres" />
+<meta name="theme-color" content="#0a0716" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<style>
+  :root{--ouro:#f7d58b;--rosa:#ff6fa5;--lilas:#b388ff;--ciano:#5fd4ff;--tinta:#f3eefc;--suave:#a99cc4}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--tinta);background:#0a0716;overflow-x:hidden}
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:900px;margin:0 auto;padding:12px 14px}
+  header a{color:var(--tinta);text-decoration:none;border:1px solid rgba(247,213,139,.5);border-radius:999px;padding:8px 14px;font-size:14px}
+  h1{margin:0;font-size:clamp(24px,6vw,36px);text-align:center;flex:1;letter-spacing:1px;
+     background:linear-gradient(90deg,var(--ouro),var(--rosa),var(--lilas),var(--ciano));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(247,213,139,.35))}
+  h1 small{display:block;font-size:.4em;letter-spacing:3px;text-transform:uppercase;color:var(--suave);-webkit-text-fill-color:var(--suave)}
+
+  /* tela de escolha */
+  #menu{max-width:900px;margin:0 auto;padding:0 14px 30px}
+  .passo{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--lilas);margin:16px 0 8px}
+  .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+  .musica,.nivel{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .musica[aria-pressed="true"],.nivel[aria-pressed="true"]{border-color:var(--ouro);box-shadow:0 0 16px rgba(247,213,139,.35)}
+  .musica .disco{width:46px;height:46px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:inset 0 0 0 6px rgba(0,0,0,.25)}
+  .musica b,.nivel b{display:block;font-size:16px}
+  .musica span,.nivel span{font-size:13px;color:var(--suave)}
+  .musica .rec{color:var(--ouro);font-size:12px}
+  .niveis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .nivel{flex-direction:column;text-align:center;gap:2px;padding:12px 6px}
+  .nivel .ico{font-size:26px}
+  .opcoes{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:14px;color:var(--suave);font-size:15px}
+  .opcoes label{display:flex;align-items:center;gap:8px}
+  .btn{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:999px;padding:14px 26px;cursor:pointer;color:#1a0f2e;background:var(--ouro);box-shadow:0 5px 0 #a8823d}
+  .btn:active{transform:translateY(4px);box-shadow:none}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.sec{background:rgba(255,255,255,.12);color:var(--tinta);box-shadow:0 5px 0 rgba(0,0,0,.4)}
+  .comecar{display:flex;justify-content:center;margin-top:20px}
+  .como{margin-top:18px;font-size:14px;color:var(--suave);line-height:1.5;text-align:center}
+  .como kbd{border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:1px 6px;font-family:inherit;color:var(--tinta)}
+
+  /* jogo */
+  #jogo{position:fixed;inset:0;display:none;background:#0a0716;touch-action:none;user-select:none;-webkit-user-select:none}
+  #jogo.on{display:block}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  .hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px;pointer-events:none}
+  .hud .placar{font-size:26px;font-weight:900;color:#fff;text-shadow:0 0 12px rgba(247,213,139,.6)}
+  .hud .placar small{display:block;font-size:12px;font-weight:400;color:var(--suave);letter-spacing:1px}
+  .hud .meio{text-align:center;flex:1}
+  .hud .nome{font-size:13px;color:var(--suave)}
+  .hud .barra{height:5px;border-radius:3px;background:rgba(255,255,255,.12);margin:6px auto 0;max-width:260px;overflow:hidden}
+  .hud .barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ouro),var(--rosa))}
+  .hud button{pointer-events:auto;font:inherit;font-size:20px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
+  .combo{position:absolute;left:0;right:0;top:28%;text-align:center;pointer-events:none}
+  .combo .n{font-size:clamp(34px,9vw,64px);font-weight:900;color:#fff;text-shadow:0 0 18px rgba(255,111,165,.8)}
+  .combo .j{font-size:clamp(18px,5vw,30px);font-weight:900;letter-spacing:2px;height:1.2em}
+  .aviso{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:rgba(10,7,22,.82);text-align:center;padding:20px}
+  .aviso.on{display:flex}
+  .aviso h2{margin:0;font-size:clamp(26px,7vw,44px);color:var(--ouro)}
+  .aviso p{margin:0;color:var(--tinta);font-size:17px}
+  .estrelas{font-size:44px;letter-spacing:6px}
+  .stats{display:grid;grid-template-columns:repeat(2,auto);gap:4px 18px;font-size:16px;color:var(--suave)}
+  .stats b{color:#fff;text-align:right}
+  .linha-btn{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .contagem{font-size:90px;font-weight:900;color:var(--ouro);text-shadow:0 0 30px rgba(247,213,139,.7)}
+</style>
+</head>
+<body>
+<header>
+  <a href="/jogos">⬅ Jogos</a>
+  <h1>Ritmo da Luz<small>Irmandade Conhecimento com Luz</small></h1>
+  <a href="/karaoke">🎤 Karaokê</a>
+</header>
+
+<section id="menu">
+  <div class="passo">1. Escolha a música</div>
+  <div class="lista" id="lista"><span style="color:var(--suave)">Carregando músicas…</span></div>
+
+  <div class="passo">2. Escolha o nível</div>
+  <div class="niveis">
+    <button class="nivel" data-n="facil" aria-pressed="true"><span class="ico">🌱</span><b>Fácil</b><span>Notas calmas</span></button>
+    <button class="nivel" data-n="normal" aria-pressed="false"><span class="ico">✨</span><b>Normal</b><span>No ritmo</span></button>
+    <button class="nivel" data-n="dificil" aria-pressed="false"><span class="ico">🔥</span><b>Difícil</b><span>Todas as notas</span></button>
+  </div>
+
+  <div class="opcoes">
+    <label><input type="checkbox" id="vozOn" checked /> Com a voz do cantor</label>
+  </div>
+
+  <div class="comecar"><button class="btn" id="btnComecar" disabled>▶ Começar</button></div>
+  <p class="como">Toque na faixa de luz quando a nota chegar na linha brilhante.<br>
+  No computador, use as teclas <kbd>D</kbd> <kbd>F</kbd> <kbd>J</kbd> <kbd>K</kbd> (ou as setas ← ↓ ↑ →).</p>
+</section>
+
+<section id="jogo" aria-label="Ritmo da Luz">
+  <canvas id="tela"></canvas>
+  <div class="hud">
+    <div class="placar"><span id="pontos">0</span><small>PONTOS</small></div>
+    <div class="meio"><div class="nome" id="nomeMusica"></div><div class="barra"><i id="progresso"></i></div></div>
+    <button id="btnPausa" aria-label="Pausar">⏸</button>
+  </div>
+  <div class="combo"><div class="n" id="combo"></div><div class="j" id="julg"></div></div>
+  <div class="aviso" id="telaConta"><div class="contagem" id="conta">3</div></div>
+  <div class="aviso" id="telaPausa">
+    <h2>Pausa</h2>
+    <div class="linha-btn"><button class="btn" id="btnContinuar">▶ Continuar</button><button class="btn sec" id="btnReiniciar">↻ Recomeçar</button><button class="btn sec" id="btnSair">✕ Sair</button></div>
+  </div>
+  <div class="aviso" id="telaFim">
+    <h2 id="fimTitulo">Você brilhou!</h2>
+    <div class="estrelas" id="fimEstrelas"></div>
+    <div class="stats">
+      <span>Pontos</span><b id="fPontos"></b>
+      <span>🌟 Perfeito</span><b id="fPerf"></b>
+      <span>✨ Ótimo</span><b id="fOtimo"></b>
+      <span>💫 Errou</span><b id="fErro"></b>
+      <span>Maior sequência</span><b id="fCombo"></b>
+      <span>Recorde</span><b id="fRec"></b>
+    </div>
+    <div class="linha-btn"><button class="btn" id="btnDeNovo">↻ Jogar de novo</button><button class="btn sec" id="btnMenu">🎵 Outra música</button></div>
+  </div>
+</section>
+
+<audio id="instr" preload="auto"></audio>
+<audio id="voz" preload="auto"></audio>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const CORES = ['#f7d58b', '#ff6fa5', '#b388ff', '#5fd4ff'];
+  const TECLAS = { d: 0, f: 1, j: 2, k: 3, arrowleft: 0, arrowdown: 1, arrowup: 2, arrowright: 3 };
+  const NIVEIS = {
+    facil:   { gap: 0.62, queda: 2.3, janela: 1.5 },
+    normal:  { gap: 0.36, queda: 1.8, janela: 1.15 },
+    dificil: { gap: 0.0,  queda: 1.45, janela: 1.0 },
+  };
+  const PERF = 0.07, OTIMO = 0.14, ERRO = 0.2;
+
+  let musicas = [], escolhida = null, nivel = 'facil';
+  let notas = [], prox = 0, estado = 'menu';
+  let pontos = 0, combo = 0, maxCombo = 0, nPerf = 0, nOtimo = 0, nErro = 0;
+  const instr = $('instr'), voz = $('voz');
+  const cv = $('tela'), ctx = cv.getContext('2d');
+  const brilho = [0, 0, 0, 0], apertada = [false, false, false, false];
+  let faiscas = [], julgTimer = 0, relogio = { audio: 0, perf: 0 };
+
+  const recKey = (id, n) => `ritmoLuz:${id}:${n}`;
+  function lerRec(id, n) { try { return Number(localStorage.getItem(recKey(id, n)) || 0); } catch (e) { return 0; } }
+  function gravarRec(id, n, v) { try { localStorage.setItem(recKey(id, n), String(v)); } catch (e) {} }
+
+  // ---------- menu ----------
+  fetch('/assets/karaoke/musicas.json', { cache: 'no-store' }).then((r) => r.json()).then(async (ms) => {
+    const ok = [];
+    for (const m of ms) {
+      try { const r = await fetch(`/assets/karaoke/${m.id}/notas.json`, { method: 'HEAD' }); if (r.ok) ok.push(m); } catch (e) {}
+    }
+    musicas = ok; montarLista();
+  }).catch(() => { $('lista').textContent = 'Não foi possível carregar as músicas.'; });
+
+  function montarLista() {
+    const l = $('lista'); l.innerHTML = '';
+    musicas.forEach((m, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'musica'; b.setAttribute('aria-pressed', 'false');
+      const rec = lerRec(m.id, nivel);
+      b.innerHTML = `<span class="disco" style="background:${m.cor || '#7e57c2'}">🎵</span><span><b>${m.titulo}</b><span>${m.estilo || ''}</span>${rec ? `<br><span class="rec">🏆 Recorde: ${rec}</span>` : ''}</span>`;
+      b.addEventListener('click', () => { escolhida = m; document.querySelectorAll('.musica').forEach((x, k) => x.setAttribute('aria-pressed', String(k === i))); $('btnComecar').disabled = false; });
+      if (escolhida && escolhida.id === m.id) b.setAttribute('aria-pressed', 'true');
+      l.appendChild(b);
+    });
+  }
+  document.querySelectorAll('.nivel').forEach((b) => b.addEventListener('click', () => {
+    nivel = b.dataset.n; document.querySelectorAll('.nivel').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); montarLista();
+  }));
+  $('btnComecar').addEventListener('click', () => escolhida && iniciar());
+
+  // ---------- preparo ----------
+  async function iniciar() {
+    const base = `/assets/karaoke/${escolhida.id}/`;
+    const dados = await fetch(base + 'notas.json').then((r) => r.json());
+    const cfg = NIVEIS[nivel];
+    let ult = -9; notas = [];
+    for (const [t, p] of dados.notas) {
+      if (t - ult < cfg.gap) continue;
+      notas.push({ t, p, feita: false, perdida: false }); ult = t;
+    }
+    if (instr.dataset.id !== escolhida.id) { instr.src = base + 'instrumental.mp3'; voz.src = base + 'voz.mp3'; instr.dataset.id = escolhida.id; }
+    $('nomeMusica').textContent = escolhida.titulo;
+    $('jogo').classList.add('on'); document.body.style.overflow = 'hidden';
+    redimensionar();
+    zerar();
+    estado = 'conta'; $('telaConta').classList.add('on');
+    for (const n of [3, 2, 1]) { $('conta').textContent = n; await espera(700); }
+    $('telaConta').classList.remove('on');
+    tocar(0);
+  }
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  function zerar() {
+    prox = 0; pontos = 0; combo = 0; maxCombo = 0; nPerf = 0; nOtimo = 0; nErro = 0; faiscas = [];
+    notas.forEach((n) => { n.feita = false; n.perdida = false; });
+    $('pontos').textContent = '0'; $('combo').textContent = ''; $('julg').textContent = '';
+  }
+  function tocar(t) {
+    instr.currentTime = t; voz.currentTime = t;
+    voz.volume = 1; voz.muted = !$('vozOn').checked;
+    estado = 'jogando';
+    instr.play().catch(() => {}); voz.play().catch(() => {});
+    relogio = { audio: t, perf: performance.now() };
+    requestAnimationFrame(quadro);
+  }
+  // relogio suave: usa o tempo do audio, mas anda liso entre as atualizacoes
+  function agora() {
+    const a = instr.currentTime, p = performance.now();
+    let est = relogio.audio + (p - relogio.perf) / 1000;
+    if (Math.abs(est - a) > 0.06 || instr.paused) { relogio = { audio: a, perf: p }; est = a; }
+    return est;
+  }
+
+  // ---------- desenho ----------
+  let W = 0, H = 0, dpr = 1;
+  function redimensionar() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', () => { if (estado !== 'menu') redimensionar(); });
+  function geom() {
+    const larg = Math.min(W * 0.96, 520), x0 = (W - larg) / 2, lp = larg / 4;
+    const yAlvo = H - Math.max(110, H * 0.17);
+    return { x0, lp, yAlvo, larg };
+  }
+
+  function quadro() {
+    if (estado !== 'jogando') return;
+    const t = agora();
+    const cfg = NIVEIS[nivel];
+    const g = geom();
+    // perdidas
+    while (prox < notas.length && notas[prox].feita) prox++;
+    for (let i = prox; i < notas.length && notas[i].t < t - ERRO * cfg.janela; i++) {
+      const n = notas[i];
+      if (!n.feita && !n.perdida) { n.perdida = true; errou(); }
+    }
+    ctx.clearRect(0, 0, W, H);
+    // fundo
+    const fundo = ctx.createLinearGradient(0, 0, 0, H);
+    fundo.addColorStop(0, '#0a0716'); fundo.addColorStop(1, '#1a0f33');
+    ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, H);
+    // pistas (feixes de luz)
+    for (let p = 0; p < 4; p++) {
+      const x = g.x0 + p * g.lp;
+      const gr = ctx.createLinearGradient(0, 0, 0, g.yAlvo);
+      gr.addColorStop(0, 'rgba(255,255,255,0)');
+      gr.addColorStop(1, hexA(CORES[p], 0.10 + brilho[p] * 0.35));
+      ctx.fillStyle = gr; ctx.fillRect(x + 2, 0, g.lp - 4, g.yAlvo);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    // linha alvo
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(g.x0, g.yAlvo - 1, g.larg, 2);
+    // botoes de luz
+    for (let p = 0; p < 4; p++) {
+      const cx = g.x0 + p * g.lp + g.lp / 2, r = Math.min(g.lp * 0.36, 40);
+      ctx.beginPath(); ctx.arc(cx, g.yAlvo, r, 0, Math.PI * 2);
+      ctx.fillStyle = hexA(CORES[p], apertada[p] ? 0.55 : 0.16 + brilho[p] * 0.5); ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = CORES[p]; ctx.shadowColor = CORES[p]; ctx.shadowBlur = 10 + brilho[p] * 30; ctx.stroke(); ctx.shadowBlur = 0;
+      brilho[p] *= 0.88;
+    }
+    // notas
+    const vel = (g.yAlvo + 40) / cfg.queda;
+    for (let i = prox; i < notas.length; i++) {
+      const n = notas[i];
+      if (n.t - t > cfg.queda + 0.1) break;
+      if (n.feita) continue;
+      const y = g.yAlvo - (n.t - t) * vel;
+      if (y < -40) continue;
+      const cx = g.x0 + n.p * g.lp + g.lp / 2, r = Math.min(g.lp * 0.3, 32);
+      ctx.globalAlpha = n.perdida ? 0.25 : 1;
+      ctx.shadowColor = CORES[n.p]; ctx.shadowBlur = 18;
+      const rg = ctx.createRadialGradient(cx - r * 0.3, y - r * 0.3, 2, cx, y, r);
+      rg.addColorStop(0, '#ffffff'); rg.addColorStop(0.35, CORES[n.p]); rg.addColorStop(1, hexA(CORES[n.p], 0.6));
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    }
+    // faiscas
+    faiscas = faiscas.filter((f) => f.v > 0.02);
+    for (const f of faiscas) {
+      f.x += f.dx; f.y += f.dy; f.dy += 0.25; f.v *= 0.92;
+      ctx.globalAlpha = f.v; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // hud
+    if (instr.duration) $('progresso').style.width = (t / instr.duration * 100) + '%';
+    if (julgTimer && performance.now() > julgTimer) { $('julg').textContent = ''; julgTimer = 0; }
+    if (instr.ended || (instr.duration && t >= instr.duration - 0.05)) return fim();
+    requestAnimationFrame(quadro);
+  }
+  function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+
+  // ---------- toques ----------
+  function apertar(p) {
+    if (estado !== 'jogando') return;
+    apertada[p] = true; brilho[p] = Math.max(brilho[p], 0.4);
+    const t = agora(), cfg = NIVEIS[nivel];
+    let melhor = null, dmin = 9;
+    for (let i = prox; i < notas.length; i++) {
+      const n = notas[i];
+      if (n.t - t > ERRO * cfg.janela) break;
+      if (n.feita || n.perdida || n.p !== p) continue;
+      const d = Math.abs(n.t - t);
+      if (d < dmin) { dmin = d; melhor = n; }
+    }
+    if (!melhor || dmin > ERRO * cfg.janela) return;      // toque fora de hora: sem castigo
+    melhor.feita = true;
+    if (dmin <= PERF * cfg.janela) { acertou(p, 'PERFEITO!', 300, '#f7d58b'); nPerf++; }
+    else if (dmin <= OTIMO * cfg.janela) { acertou(p, 'ÓTIMO!', 150, '#5fd4ff'); nOtimo++; }
+    else { acertou(p, 'BOM', 60, '#b388ff'); nOtimo++; }
+  }
+  function soltar(p) { apertada[p] = false; }
+  function acertou(p, txt, base, cor) {
+    combo++; maxCombo = Math.max(maxCombo, combo);
+    const mult = 1 + Math.min(3, Math.floor(combo / 10));
+    pontos += base * mult;
+    $('pontos').textContent = pontos.toLocaleString('pt-BR');
+    $('combo').textContent = combo >= 3 ? `${combo}×` : '';
+    mostrarJulg(txt, cor);
+    brilho[p] = 1;
+    const g = geom(), cx = g.x0 + p * g.lp + g.lp / 2;
+    for (let k = 0; k < 14; k++) faiscas.push({ x: cx, y: g.yAlvo, dx: (Math.random() - 0.5) * 7, dy: -Math.random() * 7, v: 1, c: CORES[p] });
+  }
+  function errou() {
+    nErro++; combo = 0; $('combo').textContent = ''; mostrarJulg('ops…', '#a99cc4');
+  }
+  function mostrarJulg(txt, cor) { const j = $('julg'); j.textContent = txt; j.style.color = cor; julgTimer = performance.now() + 450; }
+
+  function pistaDoToque(x) { const g = geom(); const p = Math.floor((x - g.x0) / g.lp); return Math.max(0, Math.min(3, p)); }
+  const toquesAtivos = new Map();
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = pistaDoToque(e.clientX); toquesAtivos.set(e.pointerId, p); apertar(p); });
+  const fimToque = (e) => { const p = toquesAtivos.get(e.pointerId); if (p !== undefined) { soltar(p); toquesAtivos.delete(e.pointerId); } };
+  cv.addEventListener('pointerup', fimToque); cv.addEventListener('pointercancel', fimToque); cv.addEventListener('pointerleave', fimToque);
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'escape' || k === ' ') { if (estado === 'jogando') { e.preventDefault(); pausar(); } else if (estado === 'pausa') { e.preventDefault(); continuar(); } return; }
+    if (k in TECLAS && !e.repeat) { e.preventDefault(); apertar(TECLAS[k]); }
+  });
+  window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); if (k in TECLAS) soltar(TECLAS[k]); });
+
+  // ---------- pausa / fim ----------
+  function pausar() { if (estado !== 'jogando') return; estado = 'pausa'; instr.pause(); voz.pause(); $('telaPausa').classList.add('on'); }
+  async function continuar() {
+    $('telaPausa').classList.remove('on'); estado = 'conta'; $('telaConta').classList.add('on');
+    for (const n of [3, 2, 1]) { $('conta').textContent = n; await espera(500); }
+    $('telaConta').classList.remove('on'); tocar(Math.max(0, instr.currentTime - 1));
+  }
+  function sair() {
+    estado = 'menu'; instr.pause(); voz.pause();
+    ['telaPausa', 'telaFim', 'telaConta'].forEach((i) => $(i).classList.remove('on'));
+    $('jogo').classList.remove('on'); document.body.style.overflow = ''; montarLista();
+  }
+  $('btnPausa').addEventListener('click', pausar);
+  $('btnContinuar').addEventListener('click', continuar);
+  $('btnReiniciar').addEventListener('click', () => { $('telaPausa').classList.remove('on'); instr.pause(); voz.pause(); iniciar(); });
+  $('btnSair').addEventListener('click', sair);
+  $('btnMenu').addEventListener('click', sair);
+  $('btnDeNovo').addEventListener('click', () => { $('telaFim').classList.remove('on'); iniciar(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
+
+  function fim() {
+    estado = 'fim'; instr.pause(); voz.pause();
+    const total = notas.length || 1, acc = (nPerf + nOtimo * 0.7) / total;
+    const est = acc >= 0.85 ? 5 : acc >= 0.7 ? 4 : acc >= 0.5 ? 3 : acc >= 0.3 ? 2 : 1;
+    $('fimEstrelas').textContent = '★'.repeat(est) + '☆'.repeat(5 - est);
+    $('fimTitulo').textContent = est >= 4 ? 'Você brilhou! ✨' : est >= 3 ? 'Mandou bem! 🎶' : 'Bora de novo? 💪';
+    const rec = lerRec(escolhida.id, nivel);
+    if (pontos > rec) gravarRec(escolhida.id, nivel, pontos);
+    $('fPontos').textContent = pontos.toLocaleString('pt-BR');
+    $('fPerf').textContent = nPerf; $('fOtimo').textContent = nOtimo; $('fErro').textContent = nErro;
+    $('fCombo').textContent = maxCombo;
+    $('fRec').textContent = pontos > rec ? '🏆 Novo recorde!' : rec.toLocaleString('pt-BR');
+    $('telaFim').classList.add('on');
+  }
+})();
+</script>
+</body>
+</html>
