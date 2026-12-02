@@ -1,3 +1,7 @@
 [
-  { "id": "onde-esta-voce", "titulo": "Onde está você?", "autor": "Rogério A S Torres", "estilo": "Balada romântica", "cor": "#7e57c2" }
+  {"id": "onde-esta-voce", "titulo": "Onde está você?", "autor": "Rogério A S Torres", "estilo": "Balada romântica", "cor": "#7e57c2"},
+  {"id": "hoje-e-natal", "titulo": "Hoje é Natal", "autor": "Rogério A S Torres", "estilo": "Canção de Natal", "cor": "#c62828"},
+  {"id": "agora-e-pra-valer", "titulo": "Agora é pra valer", "autor": "Rogério A S Torres", "estilo": "Forró / xote", "cor": "#ef6c00"},
+  {"id": "vamos-despertar", "titulo": "Vamos Despertar", "autor": "Rogério A S Torres", "estilo": "Pop rock romântico", "cor": "#2e7d32"},
+  {"id": "vibrar", "titulo": "Vibrar (Beyond the Light)", "autor": "Rogério A S Torres", "estilo": "K-pop / dance-pop", "cor": "#00838f"}
 ]
