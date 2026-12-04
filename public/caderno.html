@@ -93,9 +93,11 @@
   .temas button{width:44px;height:44px;border-radius:12px;border:3px solid transparent;cursor:pointer}
   .temas button[aria-pressed="true"]{border-color:var(--tinta)}
   .grupo h3{margin:16px 0 2px;font-size:17px;color:var(--capa2)}
-  .perg{display:flex;align-items:flex-start;gap:10px;padding:5px 0;font-size:16px;line-height:22px}
-  .perg input{margin-top:3px;width:18px;height:18px;flex:none}
-  .minhas .item{display:flex;gap:8px;align-items:center}
+  .lista-perg .item{display:flex;gap:6px;align-items:flex-start}
+  .lista-perg .item textarea{flex:1;font-size:24px;min-height:var(--pauta)}
+  .lista-perg .item .x{line-height:var(--pauta);padding:0 4px}
+  .lista-perg .item .num{font-family:"Caveat",cursive;font-size:20px;color:var(--suave);width:22px;text-align:right;flex:none}
+  .contador{font-size:13px;color:var(--suave);line-height:var(--pauta)}
   .x{border:0;background:none;font-size:20px;cursor:pointer;color:#b2678a}
   .radio{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:16px;line-height:22px}
   .aviso{background:#fff3d6;border-left:4px solid var(--fita);padding:10px 12px;border-radius:6px;font-size:15px;margin-top:14px;line-height:21px}
@@ -374,11 +376,12 @@
       </section>
       <section class="folha">
         <h2>2. As perguntas</h2>
-        <p class="sub">Marque as que quiser e escreva as suas próprias.</p>
-        <div class="grupo"><h3>Sobre quem responde</h3>${MODELO.voce.map((t, k) => `<label class="perg"><input type="checkbox" data-g="voce" value="${esc(t)}" ${k < 7 ? 'checked' : ''}/> ${esc(t)}</label>`).join('')}</div>
-        <div class="grupo"><h3>Sobre você (a dona do caderno)</h3>${MODELO.dona.map((t) => `<label class="perg"><input type="checkbox" data-g="dona" value="${esc(t)}" checked/> ${esc(t)}</label>`).join('')}</div>
-        <div class="grupo minhas"><h3>As suas perguntas</h3><div id="minhas"></div>
-          <button type="button" class="btn sec peq" id="addPerg">＋ Escrever uma pergunta</button></div>
+        <p class="sub">O caderno é seu: estas são só sugestões. Toque numa pergunta para mudar o texto, ✕ para tirar, e escreva as suas.</p>
+        ${[['voce', 'Sobre quem responde'], ['dona', 'Sobre você (a dona do caderno)'], ['extra', 'As suas perguntas']].map(([g, t]) => `
+        <div class="grupo"><h3>${t}</h3><div class="lista-perg" data-g="${g}"></div>
+          <button type="button" class="btn sec peq" data-add="${g}">＋ Escrever uma pergunta</button></div>`).join('')}
+        <div class="linha-btn" style="margin-top:8px"><span class="contador" id="contaPerg"></span>
+          <button type="button" class="btn sec peq" id="voltaSug">↺ Voltar às sugestões</button></div>
       </section>
       <section class="folha">
         <h2>3. Quem vai escrever</h2>
@@ -398,17 +401,34 @@
     $app.querySelectorAll('.temas button').forEach((b) => b.onclick = () => {
       temaSel = b.dataset.t; tema(temaSel); $app.querySelectorAll('.temas button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     });
-    const $minhas = document.getElementById('minhas');
-    document.getElementById('addPerg').onclick = () => {
-      if ($minhas.children.length >= 10) return;
+    const MAXP = 30, listas = [...$app.querySelectorAll('.lista-perg')];
+    const total = () => $app.querySelectorAll('.lista-perg .item').length;
+    function conta() {
+      listas.forEach((l) => [...l.children].forEach((it, k) => (it.querySelector('.num').textContent = k + 1 + '.')));
+      document.getElementById('contaPerg').textContent = `${total()} de ${MAXP} perguntas`;
+      $app.querySelectorAll('[data-add]').forEach((b) => (b.disabled = total() >= MAXP));
+    }
+    function item(lista, texto = '', foco = false) {
       const d = document.createElement('div'); d.className = 'item';
-      d.innerHTML = `<input type="text" maxlength="160" placeholder="Escreva a sua pergunta" /><button class="x" type="button" aria-label="Tirar">✕</button>`;
-      d.querySelector('.x').onclick = () => d.remove(); $minhas.appendChild(d); d.querySelector('input').focus();
-    };
+      d.innerHTML = `<span class="num" style="line-height:var(--pauta)"></span><textarea rows="1" maxlength="160" placeholder="Escreva a pergunta"></textarea><button class="x" type="button" aria-label="Tirar pergunta">✕</button>`;
+      const ta = d.querySelector('textarea'); ta.value = texto;
+      const aj = () => { ta.style.height = 'auto'; ta.style.height = Math.max(34, Math.ceil((ta.scrollHeight - 2) / 34) * 34) + 'px'; };
+      ta.addEventListener('input', () => { ta.value = ta.value.replace(/\n/g, ' '); aj(); });
+      d.querySelector('.x').onclick = () => { d.remove(); conta(); };
+      lista.appendChild(d); requestAnimationFrame(aj); if (foco) ta.focus();
+    }
+    function sugestoes() {
+      listas.forEach((l) => { l.innerHTML = ''; (MODELO[l.dataset.g] || []).forEach((t) => item(l, t)); });
+      conta();
+    }
+    $app.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
+      if (total() >= MAXP) return; item($app.querySelector(`.lista-perg[data-g=${b.dataset.add}]`), '', true); conta();
+    });
+    document.getElementById('voltaSug').onclick = () => { if (confirm('Voltar às perguntas sugeridas? As mudanças nas perguntas serão perdidas.')) sugestoes(); };
+    sugestoes();
     document.getElementById('criar').onclick = async (ev) => {
       const erro = document.getElementById('erro'); erro.textContent = '';
-      const perguntas = [...$app.querySelectorAll('.perg input:checked')].map((x) => ({ texto: x.value, grupo: x.dataset.g }))
-        .concat([...$minhas.querySelectorAll('input')].map((x) => x.value.trim()).filter(Boolean).map((t) => ({ texto: t, grupo: 'extra' })));
+      const perguntas = listas.flatMap((l) => [...l.querySelectorAll('textarea')].map((x) => x.value.trim()).filter(Boolean).map((t) => ({ texto: t, grupo: l.dataset.g })));
       const corpo = {
         dona: document.getElementById('dona').value.trim(), titulo: document.getElementById('titulo').value.trim(), tema: temaSel,
         visibilidade: $app.querySelector('input[name=vis]:checked').value, perguntas,
