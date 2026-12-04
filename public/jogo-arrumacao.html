@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Arrumando a Doceria • Doce Confusão</title>
+<meta name="description" content="A Doceria do Seu Açúcar virou uma bagunça! Coloque cada coisa no seu lugar, fase após fase. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:760px}
+  .hud{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:17px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:7px 12px;margin:0 auto 10px}
+  .hud b{color:var(--rosa-dk)}
+  #vidas{letter-spacing:1px}
+  .sala{border-radius:22px;padding:10px 10px 12px;background:linear-gradient(180deg,#fff3e0,#ffe0b2);border:4px solid var(--choco);box-shadow:0 8px 0 rgba(92,51,23,.3);transition:background .2s}
+  .sala.alarme{animation:alarme .6s}
+  @keyframes alarme{0%,100%{background:linear-gradient(180deg,#fff3e0,#ffe0b2)}25%,75%{background:#ffcdd2}50%{background:#ef9a9a}}
+  .placa{text-align:center;font-weight:900;color:#fff;background:repeating-linear-gradient(90deg,#ff6fa5 0 24px,#ff8fbb 24px 48px);border-radius:12px;padding:5px;margin:0 0 8px;letter-spacing:1px;text-shadow:0 2px 0 var(--rosa-dk);font-size:15px}
+  .secao{margin:0 0 8px;border-radius:14px;padding:4px 6px 8px}
+  .secao h3{margin:0 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.75}
+  .secao.vitrine{background:linear-gradient(180deg,rgba(179,229,252,.55),rgba(255,255,255,.4));box-shadow:inset 0 0 0 2px rgba(255,255,255,.9)}
+  .secao.prateleira{background:rgba(255,255,255,.35)}
+  .secao.balcao{background:repeating-linear-gradient(90deg,rgba(255,111,165,.18) 0 18px,rgba(255,255,255,.4) 18px 36px)}
+  .secao.cozinha{background:rgba(141,110,99,.15)}
+  .lugares{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
+  .prateleira .lugares{padding-bottom:6px;background:linear-gradient(transparent calc(100% - 6px),#8d6e63 calc(100% - 6px))}
+  .lugar{position:relative;border:2px dashed rgba(92,51,23,.35);background:rgba(255,255,255,.45);border-radius:12px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font:inherit;color:inherit;padding:2px}
+  .lugar .som{font-size:30px;line-height:1}
+  .lugar .som.f1{filter:grayscale(1);opacity:.35}
+  .lugar .som.f2{filter:brightness(0);opacity:.22}
+  .lugar .som.f3{display:none}
+  .lugar .rot{font-size:9px;font-weight:800;line-height:1.05;text-align:center;opacity:.7;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+  .lugar .rosto{width:40px;height:40px;border-radius:50%;background-size:260%;background-position:50% 17%;filter:grayscale(1) brightness(1.15);opacity:.35}
+  .lugar .rosto.f2,.lugar .rosto.f3{opacity:.0}
+  .lugar.cheio{border-style:solid;border-color:#43a047;background:rgba(200,230,201,.7);cursor:default}
+  .lugar.cheio .som,.lugar.cheio .rosto{filter:none;opacity:1;display:block}
+  .lugar.cheio .rot{opacity:1}
+  .lugar.alvo-sel{box-shadow:0 0 0 2px rgba(255,111,165,.35)}
+  .lugar.errou{animation:treme .35s;border-color:#e53935;background:#ffcdd2}
+  .lugar.acertou{animation:pula .4s}
+  @keyframes treme{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  @keyframes pula{50%{transform:scale(1.18)}}
+  .chao{position:relative;height:var(--h,250px);margin-top:6px;border-radius:16px;overflow:hidden;
+    background:repeating-conic-gradient(#f3d9b1 0 25%,#e8c48f 0 50%) 0 0/48px 48px;border:3px solid #8d6e63}
+  .chao::before{content:"CHÃO DA DOCERIA";position:absolute;left:8px;top:4px;font-size:10px;font-weight:900;letter-spacing:1px;color:rgba(92,51,23,.45)}
+  .obj{position:absolute;width:52px;height:52px;border:0;background:none;padding:0;cursor:pointer;font-size:38px;line-height:52px;text-align:center;transition:transform .15s,filter .15s;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+  .obj.pers{width:50px;height:50px;border-radius:50%;background-size:260%;background-position:50% 17%;border:3px solid #fff;box-shadow:0 3px 4px rgba(0,0,0,.35);filter:none}
+  .obj.sel{transform:scale(1.3) rotate(0deg)!important;filter:drop-shadow(0 0 6px #ff1f7a) drop-shadow(0 0 3px #fff);z-index:50!important}
+  .obj.pers.sel{box-shadow:0 0 0 4px #ff1f7a,0 0 14px #ff1f7a}
+  .obj.voa{transition:all .35s ease-in;opacity:0;transform:scale(.4)!important}
+  .selinfo{min-height:24px;text-align:center;font-weight:800;margin:8px 0 0;font-size:15px}
+  .dicas{font-size:13px;text-align:center;margin:6px 0 0;opacity:.85}
+  .inicio-caixa{text-align:left}
+  .inicio-caixa li{margin:4px 0}
+  .flutua{position:fixed;font-weight:900;font-size:20px;pointer-events:none;z-index:60;animation:flutua 1s forwards}
+  @keyframes flutua{to{transform:translateY(-36px);opacity:0}}
+  @media (max-width:420px){.lugares{grid-template-columns:repeat(auto-fill,minmax(48px,1fr))}.lugar{min-height:52px}.lugar .som{font-size:26px}.obj{width:46px;height:46px;font-size:33px;line-height:46px}.obj.pers{width:44px;height:44px}}
+  @media (prefers-reduced-motion:reduce){.sala.alarme,.lugar.errou,.lugar.acertou{animation:none}}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Arrumando a Doceria<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud">
+    <span>Fase <b id="fase">1</b></span><span>⭐ <b id="pontos">0</b></span><span>📦 <b id="falta">0</b></span><span id="vidas"></span>
+    <button type="button" class="jd-btn claro" id="recomecar" style="padding:5px 12px">↺</button>
+  </div>
+  <section class="sala" id="sala">
+    <div class="placa">🍬 DOCERIA DO SEU AÇÚCAR 🍬</div>
+    <div id="secoes"></div>
+    <div class="chao" id="chao" aria-label="Objetos caídos no chão"></div>
+  </section>
+  <p class="selinfo" id="selinfo" aria-live="polite">Toque em um objeto caído no chão.</p>
+  <p class="dicas">Toque no objeto do chão e depois no lugar certo dele. Errou? Toca o alarme e você perde um ❤️.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🧹 Que bagunça!</h2>
+    <div id="tela-p" class="inicio-caixa">
+      <p>Durante a noite a turma fez a festa e a Doceria do Seu Açúcar amanheceu de pernas para o ar!</p>
+      <ul>
+        <li>👆 Toque num <b>objeto do chão</b> para pegar.</li>
+        <li>📍 Depois toque no <b>lugar certo</b> dele: a sombrinha mostra o que vai em cada lugar.</li>
+        <li>⭐ Acertou: ganha pontos. Arrumou tudo: passa de fase!</li>
+        <li>🚨 Errou: toca o alarme e você perde um ❤️. Sem vidas, recomeça.</li>
+        <li>😵 Quanto mais fases, maior a bagunça… e as sombrinhas vão sumindo!</li>
+      </ul>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Começar a arrumar</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor. Ideia da Júlia!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const ITENS = [
+    // [id, emoji, nome, seção]
+    ['colher','🥄','Colher','cozinha'],['talher','🍴','Talheres','cozinha'],['tigela','🥣','Tigela','cozinha'],['frigideira','🍳','Frigideira','cozinha'],
+    ['prato','🍽️','Prato','cozinha'],['timer','⏲️','Timer','cozinha'],['esponja','🧽','Esponja','cozinha'],['vassoura','🧹','Vassoura','cozinha'],
+    ['balde','🪣','Balde','cozinha'],['luva','🧤','Luva','cozinha'],
+    ['bule','🫖','Bule','prateleira'],['xicara','☕','Xícara','prateleira'],['leite','🥛','Leite','prateleira'],['sal','🧂','Saleiro','prateleira'],
+    ['mel','🍯','Mel','prateleira'],['ovos','🥚','Ovos','prateleira'],['manteiga','🧈','Manteiga','prateleira'],['pote','🫙','Pote','prateleira'],
+    ['cha','🍵','Chá','prateleira'],['suco','🧃','Suco','prateleira'],['morango','🍓','Morango','prateleira'],['cereja','🍒','Cereja','prateleira'],
+    ['bolo','🎂','Bolo','balcao'],['fatia','🍰','Fatia de bolo','balcao'],['cupcake','🧁','Cupcake','balcao'],['rosquinha','🍩','Rosquinha','balcao'],
+    ['biscoito','🍪','Biscoito','balcao'],['chocolate','🍫','Chocolate','balcao'],['bala','🍬','Bala','balcao'],['pirulito','🍭','Pirulito','balcao'],
+    ['pudim','🍮','Pudim','balcao'],['torta','🥧','Torta','balcao'],['croissant','🥐','Croissant','balcao'],['sorvete','🍦','Sorvete','balcao'],
+    ['vela','🕯️','Vela','balcao'],['laco','🎀','Laço','balcao'],['balao','🎈','Balão','balcao']
+  ];
+  const SECOES = [
+    ['vitrine','🪟 Vitrine da turma'],['prateleira','🫙 Prateleira'],['balcao','🧁 Balcão de doces'],['cozinha','🍳 Cozinha']
+  ];
+  const $ = (id) => document.getElementById(id);
+  const VIDAS_MAX = 5;
+  let fase = 1, pontos = 0, vidas = VIDAS_MAX, falta = 0, sel = null, ativo = false;
+  const recorde = () => JD.ler('arrumacao:recorde', 0);
+
+  function embaralha(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function nivelSombra(f) { return f <= 3 ? 'f1' : f <= 6 ? 'f2' : 'f3'; }
+
+  function hud() {
+    $('fase').textContent = fase; $('pontos').textContent = pontos; $('falta').textContent = falta;
+    $('vidas').textContent = '❤️'.repeat(vidas) + '🤍'.repeat(VIDAS_MAX - vidas);
+  }
+
+  // som de alarme (sirene curta)
+  let ac = null;
+  function alarme() {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'square';
+      for (let i = 0; i < 4; i++) { o.frequency.setValueAtTime(880, t + i * 0.2); o.frequency.linearRampToValueAtTime(560, t + i * 0.2 + 0.19); }
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.02); g.gain.setValueAtTime(0.18, t + 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.82);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.85);
+    } catch (_) {}
+    if (navigator.vibrate) try { navigator.vibrate([120, 60, 120]); } catch (_) {}
+  }
+  function flutua(txt, cor, el) {
+    const r = el.getBoundingClientRect(), d = document.createElement('div');
+    d.className = 'flutua'; d.textContent = txt; d.style.color = cor;
+    d.style.left = (r.left + r.width / 2 - 14) + 'px'; d.style.top = (r.top - 6) + 'px';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 1000);
+  }
+
+  function montarFase() {
+    const nItens = Math.min(5 + 3 * (fase - 1), 30);
+    const nPers = Math.min(1 + Math.floor(fase / 2), 8);
+    const nObjs = nItens - nPers;
+    const iscas = Math.min(fase - 1, 8); // lugares a mais, que ninguém ocupa
+    const turma = embaralha(JD.TURMA.slice()).slice(0, nPers);
+    const objs = embaralha(ITENS.slice());
+    const usados = objs.slice(0, nObjs), extras = objs.slice(nObjs, nObjs + iscas);
+    const coisas = usados.map(([id, em, nome, sec]) => ({ id, em, nome, sec }))
+      .concat(turma.map(([id, nome]) => ({ id: 'p-' + id, pers: id, nome, sec: 'vitrine' })));
+    const lugares = coisas.map((c) => ({ ...c, isca: false }))
+      .concat(extras.map(([id, em, nome, sec]) => ({ id, em, nome, sec, isca: true })));
+    const sombra = nivelSombra(fase);
+    // lugares por seção
+    $('secoes').innerHTML = SECOES.map(([sec, titulo]) => {
+      const ls = embaralha(lugares.filter((l) => l.sec === sec));
+      if (!ls.length) return '';
+      return `<div class="secao ${sec}"><h3>${titulo}</h3><div class="lugares">${ls.map((l) => `
+        <button type="button" class="lugar" data-alvo="${l.id}" aria-label="Lugar ${sombra === 'f3' && !l.pers ? '' : 'de ' + l.nome}">
+          ${l.pers ? `<span class="rosto ${sombra}" style="background-image:url(${JD.img(l.pers)})"></span>` : `<span class="som ${sombra}">${l.em}</span>`}
+          <span class="rot">${l.pers || sombra === 'f3' ? l.nome : ''}</span>
+        </button>`).join('')}</div></div>`;
+    }).join('');
+    // chão: cada vez mais cheio (a área não cresce na mesma proporção)
+    const chao = $('chao');
+    const alt = Math.min(200 + coisas.length * 6, 330);
+    chao.style.setProperty('--h', alt + 'px');
+    chao.innerHTML = '';
+    const w = chao.clientWidth || 340, tam = w < 380 ? 46 : 52;
+    embaralha(coisas).forEach((c, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'obj' + (c.pers ? ' pers' : ''); b.dataset.id = c.id;
+      b.setAttribute('aria-label', c.nome);
+      if (c.pers) b.style.backgroundImage = `url(${JD.img(c.pers)})`; else b.textContent = c.em;
+      b.style.left = Math.round(6 + Math.random() * Math.max(10, w - tam - 18)) + 'px';
+      b.style.top = Math.round(18 + Math.random() * (alt - tam - 28)) + 'px';
+      b.style.transform = `rotate(${Math.round(Math.random() * 80 - 40)}deg)`;
+      b.style.zIndex = 1 + k;
+      b.onclick = () => escolher(b, c);
+      chao.appendChild(b);
+    });
+    document.querySelectorAll('.lugar').forEach((l) => l.onclick = () => colocar(l));
+    falta = coisas.length; sel = null; $('selinfo').textContent = 'Toque em um objeto caído no chão.';
+    hud();
+  }
+
+  function escolher(b, c) {
+    if (!ativo) return;
+    document.querySelectorAll('.obj.sel').forEach((x) => x.classList.remove('sel'));
+    if (sel && sel.b === b) { sel = null; $('selinfo').textContent = 'Toque em um objeto caído no chão.'; return; }
+    sel = { b, c }; b.classList.add('sel'); JD.som('clique');
+    $('selinfo').innerHTML = `Pegou: <b>${c.em || '🍬'} ${c.nome}</b>. Agora toque no lugar dele!`;
+  }
+
+  function colocar(l) {
+    if (!ativo || l.classList.contains('cheio')) return;
+    if (!sel) { $('selinfo').textContent = 'Primeiro toque em um objeto caído no chão 👇'; return; }
+    const { b, c } = sel;
+    if (l.dataset.alvo === c.id) {
+      l.classList.add('cheio', 'acertou');
+      l.querySelector('.rot').textContent = c.nome;
+      b.classList.add('voa'); setTimeout(() => b.remove(), 360);
+      sel = null; falta--; const ganho = 10 + Math.max(0, fase - 1) * 2; pontos += ganho;
+      JD.som('come'); flutua('+' + ganho, '#2e7d32', l);
+      $('selinfo').textContent = falta ? 'Isso! Toque no próximo objeto.' : '';
+      hud();
+      if (!falta) setTimeout(faseCompleta, 450);
+    } else {
+      l.classList.remove('errou'); void l.offsetWidth; l.classList.add('errou');
+      $('sala').classList.remove('alarme'); void $('sala').offsetWidth; $('sala').classList.add('alarme');
+      alarme(); vidas--; flutua('-❤️', '#e53935', l); hud();
+      b.classList.remove('sel'); sel = null;
+      $('selinfo').innerHTML = `🚨 Ops! Esse não é o lugar de <b>${c.nome}</b>.`;
+      if (vidas <= 0) { ativo = false; setTimeout(fimDeJogo, 700); }
+    }
+  }
+
+  function faseCompleta() {
+    ativo = false;
+    const bonus = vidas * 5; pontos += bonus; vidas = Math.min(VIDAS_MAX, vidas + 1); hud();
+    JD.som('vitoria'); JD.confete();
+    tela(`✨ Fase ${fase} arrumada!`, `<p>O Seu Açúcar adorou! Bônus de vidas: <b>+${bonus}</b> ⭐</p><p>Você ganhou 1 ❤️ de presente.</p><p>Na próxima fase a bagunça é maior… prepare-se! 😵</p>`,
+      '▶ Próxima fase', () => { fase++; montarFase(); ativo = true; });
+  }
+
+  function fimDeJogo() {
+    JD.som('derrota');
+    const novo = pontos > recorde(); if (novo) JD.gravar('arrumacao:recorde', pontos);
+    tela('🚨 Acabaram as vidas!', `<p>Você chegou até a <b>fase ${fase}</b> com <b>${pontos}</b> ⭐.</p><p>${novo ? '🏆 Novo recorde!' : 'Recorde: <b>' + recorde() + '</b> ⭐'}</p><p>Vamos arrumar tudo de novo?</p>`,
+      '↺ Recomeçar', reiniciar);
+  }
+
+  function reiniciar() { fase = 1; pontos = 0; vidas = VIDAS_MAX; montarFase(); ativo = true; }
+
+  function tela(titulo, html, botao, acao) {
+    $('tela-t').textContent = titulo; $('tela-p').innerHTML = html; $('tela-ok').textContent = botao;
+    $('tela-ok').onclick = () => { $('tela').classList.remove('ativa'); acao(); };
+    $('tela').classList.add('ativa');
+  }
+
+  $('recomecar').onclick = () => {
+    if (!ativo) return;
+    ativo = false;
+    tela('↺ Recomeçar?', '<p>A arrumação volta para a fase 1 e os pontos zeram.</p>', 'Sim, recomeçar', reiniciar);
+  };
+  $('tela-ok').onclick = () => { $('tela').classList.remove('ativa'); montarFase(); ativo = true; };
+  hud();
+  // deixa testes automáticos consultarem o estado
+  window.__arrumacao = { get fase() { return fase; }, get vidas() { return vidas; }, get falta() { return falta; } };
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
