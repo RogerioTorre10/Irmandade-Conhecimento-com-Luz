@@ -49,6 +49,12 @@
   .obj.sel{transform:scale(1.3) rotate(0deg)!important;filter:drop-shadow(0 0 6px #ff1f7a) drop-shadow(0 0 3px #fff);z-index:50!important}
   .obj.pers.sel{box-shadow:0 0 0 4px #ff1f7a,0 0 14px #ff1f7a}
   .obj.voa{transition:all .35s ease-in;opacity:0;transform:scale(.4)!important}
+  .obj.some{transition:all .6s ease-out;opacity:0;transform:scale(.2) rotate(180deg)!important}
+  .sala.brilhando{animation:brilho 1.6s ease-in-out;box-shadow:0 0 0 4px #ffd54f,0 0 34px 8px rgba(255,213,79,.9),0 8px 0 rgba(92,51,23,.3)}
+  @keyframes brilho{0%{filter:brightness(1)}35%{filter:brightness(1.25) saturate(1.2)}100%{filter:brightness(1)}}
+  .sala.brilhando .chao{background:repeating-conic-gradient(#fff3e0 0 25%,#ffe9c7 0 50%) 0 0/48px 48px;transition:background .8s}
+  .brilhinho{position:fixed;pointer-events:none;z-index:55;font-size:22px;animation:brilhinho 1.3s ease-out forwards}
+  @keyframes brilhinho{0%{transform:scale(0) rotate(0);opacity:0}30%{opacity:1;transform:scale(1.3) rotate(90deg)}100%{transform:scale(0) rotate(200deg);opacity:0}}
   .selinfo{min-height:24px;text-align:center;font-weight:800;margin:8px 0 0;font-size:15px}
   .dicas{font-size:13px;text-align:center;margin:6px 0 0;opacity:.85}
   .inicio-caixa{text-align:left}
@@ -76,7 +82,7 @@
     <div class="chao" id="chao" aria-label="Objetos caídos no chão"></div>
   </section>
   <p class="selinfo" id="selinfo" aria-live="polite">Toque em um objeto caído no chão.</p>
-  <p class="dicas">Toque no objeto do chão e depois no lugar certo dele. Errou? Toca o alarme e você perde um ❤️.</p>
+  <p class="dicas">Toque no objeto do chão e depois no lugar certo dele. Tem pegadinhas no meio, que não são da doceria! Errou? Toca o alarme e você perde um ❤️.</p>
 </main>
 
 <div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
@@ -88,7 +94,9 @@
         <li>👆 Toque num <b>objeto do chão</b> para pegar.</li>
         <li>📍 Depois toque no <b>lugar certo</b> dele: a sombrinha mostra o que vai em cada lugar.</li>
         <li>⭐ Acertou: ganha pontos. Arrumou tudo: passa de fase!</li>
+        <li>🧦 Cuidado com as <b>pegadinhas</b>: no meio da bagunça tem coisas que não têm nada a ver com a doceria. Elas não têm lugar, deixe no chão!</li>
         <li>🚨 Errou: toca o alarme e você perde um ❤️. Sem vidas, recomeça.</li>
+        <li>✨ Arrumou tudo? As pegadinhas somem e a doceria fica brilhando!</li>
         <li>😵 Quanto mais fases, maior a bagunça… e as sombrinhas vão sumindo!</li>
       </ul>
     </div>
@@ -114,6 +122,11 @@
     ['pudim','🍮','Pudim','balcao'],['torta','🥧','Torta','balcao'],['croissant','🥐','Croissant','balcao'],['sorvete','🍦','Sorvete','balcao'],
     ['vela','🕯️','Vela','balcao'],['laco','🎀','Laço','balcao'],['balao','🎈','Balão','balcao']
   ];
+  // coisas que não têm nada a ver com a doceria: só servem para confundir
+  const INTRUSOS = [['⚽','Bola'],['🧦','Meia'],['🔧','Chave inglesa'],['🎮','Controle de videogame'],['📱','Celular'],['👟','Tênis'],
+    ['🧸','Ursinho'],['🎸','Violão'],['🔑','Chave'],['📚','Livros'],['🪥','Escova de dentes'],['🧩','Quebra-cabeça'],['🪁','Pipa'],
+    ['🎩','Cartola'],['👓','Óculos'],['🧲','Ímã'],['🔦','Lanterna'],['🪀','Ioiô'],['🏀','Bola de basquete'],['🎧','Fone de ouvido'],
+    ['🧳','Mala'],['🪛','Chave de fenda'],['🖍️','Giz de cera'],['🛼','Patins']];
   const SECOES = [
     ['vitrine','🪟 Vitrine da turma'],['prateleira','🫙 Prateleira'],['balcao','🧁 Balcão de doces'],['cozinha','🍳 Cozinha']
   ];
@@ -175,13 +188,16 @@
     }).join('');
     // chão: cada vez mais cheio (a área não cresce na mesma proporção)
     const chao = $('chao');
-    const alt = Math.min(200 + coisas.length * 6, 330);
+    const alt = Math.min(210 + coisas.length * 7, 360);
     chao.style.setProperty('--h', alt + 'px');
     chao.innerHTML = '';
     const w = chao.clientWidth || 340, tam = w < 380 ? 46 : 52;
-    embaralha(coisas).forEach((c, k) => {
+    const nIntrusos = Math.min(1 + fase, 14);
+    const intrusos = embaralha(INTRUSOS.slice()).slice(0, nIntrusos).map(([em, nome], i) => ({ id: 'x-' + i, em, nome, intruso: true }));
+    embaralha(coisas.concat(intrusos)).forEach((c, k) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'obj' + (c.pers ? ' pers' : ''); b.dataset.id = c.id;
+      if (c.intruso) b.dataset.intruso = '1';
       b.setAttribute('aria-label', c.nome);
       if (c.pers) b.style.backgroundImage = `url(${JD.img(c.pers)})`; else b.textContent = c.em;
       b.style.left = Math.round(6 + Math.random() * Math.max(10, w - tam - 18)) + 'px';
@@ -216,21 +232,37 @@
       JD.som('come'); flutua('+' + ganho, '#2e7d32', l);
       $('selinfo').textContent = falta ? 'Isso! Toque no próximo objeto.' : '';
       hud();
-      if (!falta) setTimeout(faseCompleta, 450);
+      if (!falta) { ativo = false; setTimeout(arrumadinho, 400); }
     } else {
-      l.classList.remove('errou'); void l.offsetWidth; l.classList.add('errou');
+      l.classList.remove('errou'); void l.offsetWidth; l.classList.add('errou'); setTimeout(() => l.classList.remove('errou'), 700);
       $('sala').classList.remove('alarme'); void $('sala').offsetWidth; $('sala').classList.add('alarme');
       alarme(); vidas--; flutua('-❤️', '#e53935', l); hud();
       b.classList.remove('sel'); sel = null;
-      $('selinfo').innerHTML = `🚨 Ops! Esse não é o lugar de <b>${c.nome}</b>.`;
+      $('selinfo').innerHTML = c.intruso ? `🚨 Pegadinha! <b>${c.em} ${c.nome}</b> não tem nada a ver com a doceria. Deixe no chão!` : `🚨 Ops! Esse não é o lugar de <b>${c.nome}</b>.`;
       if (vidas <= 0) { ativo = false; setTimeout(fimDeJogo, 700); }
     }
+  }
+
+  function arrumadinho() {
+    document.querySelectorAll('.obj[data-intruso]').forEach((o, i) => setTimeout(() => o.classList.add('some'), i * 70));
+    setTimeout(() => {
+      const sala = $('sala'); sala.classList.add('brilhando'); JD.som('vitoria');
+      const r = sala.getBoundingClientRect();
+      for (let i = 0; i < 26; i++) setTimeout(() => {
+        const d = document.createElement('span'); d.className = 'brilhinho'; d.textContent = ['✨', '⭐', '💫'][i % 3];
+        d.style.left = (r.left + Math.random() * (r.width - 20)) + 'px';
+        d.style.top = (Math.max(0, r.top) + Math.random() * Math.min(r.height, innerHeight - Math.max(0, r.top)) - 10) + 'px';
+        document.body.appendChild(d); setTimeout(() => d.remove(), 1400);
+      }, i * 45);
+      $('selinfo').textContent = '✨ Tudo arrumadinho e brilhando!';
+    }, 650);
+    setTimeout(() => { $('sala').classList.remove('brilhando'); faseCompleta(); }, 2500);
   }
 
   function faseCompleta() {
     ativo = false;
     const bonus = vidas * 5; pontos += bonus; vidas = Math.min(VIDAS_MAX, vidas + 1); hud();
-    JD.som('vitoria'); JD.confete();
+    JD.confete();
     tela(`✨ Fase ${fase} arrumada!`, `<p>O Seu Açúcar adorou! Bônus de vidas: <b>+${bonus}</b> ⭐</p><p>Você ganhou 1 ❤️ de presente.</p><p>Na próxima fase a bagunça é maior… prepare-se! 😵</p>`,
       '▶ Próxima fase', () => { fase++; montarFase(); ativo = true; });
   }
