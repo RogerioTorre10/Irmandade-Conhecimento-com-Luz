@@ -58,18 +58,26 @@
   .rodape{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--suave);font-size:14px}
   .numero{font-family:"Caveat",cursive;font-size:22px}
 
-  /* ---------- livro que vira ---------- */
-  .livro{position:relative;perspective:1800px;margin-top:20px}
-  .livro > .pg{display:none}
+  /* ---------- livro que vira (folha de verdade) ---------- */
+  .livro{position:relative;perspective:2200px;perspective-origin:30% 50%;margin-top:20px;touch-action:pan-y}
+  .livro > .pg{display:none;position:relative;transform-origin:left center;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
   .livro > .pg.ativa{display:block}
-  .livro > .pg > .folha, .livro > .pg > .capa{margin-top:0}
-  .pg{transform-origin:left center;transform-style:preserve-3d}
-  .pg.sai{animation:sai .55s cubic-bezier(.45,.05,.55,.95) forwards}
-  .pg.entra{animation:entra .45s ease-out}
-  .pg.volta{animation:volta .55s cubic-bezier(.45,.05,.55,.95)}
-  @keyframes sai{0%{transform:rotateY(0);filter:brightness(1)}100%{transform:rotateY(-105deg);filter:brightness(.6);opacity:.3}}
-  @keyframes entra{0%{transform:translateX(6px) scale(.985);opacity:.55}100%{transform:none;opacity:1}}
-  @keyframes volta{0%{transform:rotateY(-105deg);filter:brightness(.6);opacity:.3}100%{transform:rotateY(0);filter:brightness(1);opacity:1}}
+  .livro.virando > .pg{position:absolute;top:0;left:0;width:100%}
+  .livro > .pg.baixo{display:block;z-index:1}
+  .livro > .pg.mexe{display:block;z-index:3}
+  .livro > .pg.anima{transition:transform .65s cubic-bezier(.33,.08,.25,1)}
+  .pg > .frente{position:relative;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(.1px)}
+  .pg > .frente > .folha, .pg > .frente > .capa{margin-top:0}
+  .pg > .verso{position:absolute;inset:0;transform:rotateY(180deg) translateZ(.1px);backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:10px 4px 4px 10px;
+       background:var(--papel);background-image:repeating-linear-gradient(180deg,transparent 0 calc(var(--pauta) - 1px),var(--linha) calc(var(--pauta) - 1px) var(--pauta));background-position:0 30px;
+       box-shadow:inset -16px 0 22px -12px rgba(0,0,0,.25)}
+  .pg > .verso.da-capa{background:linear-gradient(225deg,var(--capa),var(--capa2));box-shadow:inset -14px 0 20px -10px rgba(0,0,0,.35)}
+  .pg > .verso::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.18));opacity:var(--s,0)}
+  .pg > .brilho{position:absolute;inset:0;pointer-events:none;border-radius:4px 10px 10px 4px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(.2px);
+       background:linear-gradient(90deg,rgba(0,0,0,.0) 0%,rgba(0,0,0,.0) 55%,rgba(255,255,255,.35) 80%,rgba(0,0,0,.28) 100%);opacity:var(--s,0)}
+  .livro > .pg.baixo::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:4px 10px 10px 4px;
+       background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,0) 45%);opacity:var(--sb,0)}
+  .livro.virando > .pg.mexe{box-shadow:0 0 0 rgba(0,0,0,0)}
   .navlivro{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;color:#f5eefc}
   .navlivro .info{font-family:"Caveat",cursive;font-size:24px}
 
@@ -115,7 +123,7 @@
   details.painel[open] > summary::before{content:"▾ ";}
   .faixa-amostra{background:#fff3d6;color:#4a3a12;border-radius:12px;padding:14px 16px;margin-top:6px;font-size:15px;line-height:21px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
   @media (max-width:520px){.folha{padding:30px 12px 22px 52px}.folha::after{left:8px}}
-  @media (prefers-reduced-motion:reduce){.pg.sai,.pg.entra,.pg.volta{animation:none}}
+  @media (prefers-reduced-motion:reduce){.livro > .pg.anima{transition-duration:.15s}}
 </style>
 </head>
 <body data-tema="lilas">
@@ -242,35 +250,93 @@
 
   // ================================================================ LIVRO (páginas que viram)
   function livro(container, paginas, { inicio = 0, aoMudar } = {}) {
-    container.innerHTML = `<div class="livro">${paginas.map((p) => `<div class="pg">${p}</div>`).join('')}</div>
+    container.innerHTML = `<div class="livro">${paginas.map((p) => `<div class="pg"><div class="frente">${p}</div><div class="verso ${p.includes('class="capa"') ? 'da-capa' : ''}"></div><div class="brilho"></div></div>`).join('')}</div>
       <div class="navlivro"><button class="btn sec peq" data-l="ant">◀ Voltar</button><span class="info"></span><button class="btn peq" data-l="prox">Virar a página ▶</button></div>`;
-    const pgs = [...container.querySelectorAll('.livro > .pg')];
+    const L = container.querySelector('.livro');
+    const pgs = [...L.children];
     const bA = container.querySelector('[data-l=ant]'), bP = container.querySelector('[data-l=prox]'), info = container.querySelector('.navlivro .info');
-    let i = Math.min(inicio, pgs.length - 1), ocupado = false;
+    let i = Math.min(inicio, pgs.length - 1), ocupado = false, giro = null; // giro = {mexe, baixo, dir, ang}
     function mostrar() {
-      pgs.forEach((p, k) => p.classList.toggle('ativa', k === i));
+      pgs.forEach((p, k) => { p.className = 'pg' + (k === i ? ' ativa' : ''); p.style.transform = ''; p.style.removeProperty('--s'); p.style.removeProperty('--sb'); });
+      L.classList.remove('virando'); L.style.height = '';
       bA.disabled = i === 0; bP.disabled = i === pgs.length - 1;
       info.textContent = `${i + 1} / ${pgs.length}`;
       aoMudar && aoMudar(i, pgs[i]);
     }
-    function ir(novo) {
-      if (ocupado || novo === i || novo < 0 || novo >= pgs.length) return;
-      ocupado = true;
-      const atual = pgs[i];
-      if (novo > i) {
-        atual.classList.add('sai');
-        setTimeout(() => { atual.classList.remove('sai'); i = novo; mostrar(); pgs[i].classList.add('entra'); setTimeout(() => { pgs[i].classList.remove('entra'); ocupado = false; }, 460); }, 520);
-      } else {
-        i = novo; mostrar(); pgs[i].classList.add('volta');
-        setTimeout(() => { pgs[i].classList.remove('volta'); ocupado = false; }, 560);
-      }
-      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // ângulo 0 = folha deitada à direita (aberta); 180 = já virada para a esquerda
+    function pinta(ang) {
+      const g = giro; g.ang = ang;
+      g.mexe.style.transform = `rotateY(${-ang}deg)`;
+      const t = Math.sin((ang * Math.PI) / 180); // 0 nas pontas, 1 no meio
+      g.mexe.style.setProperty('--s', (t * 0.9).toFixed(3));
+      g.baixo.style.setProperty('--sb', (t * (ang < 90 ? 0.9 : 0.5)).toFixed(3));
     }
+    function comeca(dir) {
+      const alvo = i + dir;
+      if (ocupado || alvo < 0 || alvo >= pgs.length) return false;
+      ocupado = true;
+      // para frente: a folha atual vira por cima e a próxima aparece embaixo
+      // para trás: a folha anterior volta por cima, a atual fica embaixo
+      const mexe = dir > 0 ? pgs[i] : pgs[alvo], baixo = dir > 0 ? pgs[alvo] : pgs[i];
+      const h = Math.max(pgs[i].offsetHeight, (baixo.classList.add('baixo'), mexe.classList.add('mexe'), Math.max(mexe.offsetHeight, baixo.offsetHeight)));
+      L.style.height = h + 'px'; L.classList.add('virando');
+      pgs[i].classList.remove('ativa');
+      giro = { mexe, baixo, dir, alvo, ang: 0 };
+      pinta(dir > 0 ? 0 : 180);
+      return true;
+    }
+    function termina(completa) {
+      const g = giro; if (!g) return;
+      const fim = completa ? (g.dir > 0 ? 180 : 0) : (g.dir > 0 ? 0 : 180);
+      g.mexe.classList.add('anima');
+      requestAnimationFrame(() => pinta(fim));
+      const pronto = () => {
+        g.mexe.removeEventListener('transitionend', pronto); clearTimeout(tm);
+        if (completa) i = g.alvo;
+        giro = null; ocupado = false; mostrar();
+        if (completa) { const r = L.getBoundingClientRect(); if (r.top < 0) container.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      };
+      const tm = setTimeout(pronto, 800);
+      g.mexe.addEventListener('transitionend', pronto);
+    }
+    function ir(novo) { if (Math.abs(novo - i) === 1 && comeca(novo - i)) requestAnimationFrame(() => termina(true)); }
     bA.onclick = () => ir(i - 1); bP.onclick = () => ir(i + 1);
-    // arrastar o dedo para virar (fora dos campos de texto)
-    let x0 = null;
-    container.addEventListener('pointerdown', (e) => { if (!e.target.closest('input,textarea,button,a,label')) x0 = e.clientX; });
-    container.addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) ir(i + (dx < 0 ? 1 : -1)); });
+
+    // arrastar a folha com o dedo (ou o mouse), como num caderno de verdade
+    let ini = null;
+    L.addEventListener('pointerdown', (e) => {
+      if (ocupado || e.button > 0 || e.target.closest('input,textarea,button,a,label,select,summary')) return;
+      ini = { x: e.clientX, y: e.clientY, id: e.pointerId, w: L.offsetWidth };
+    });
+    L.addEventListener('pointermove', (e) => {
+      if (!ini || e.pointerId !== ini.id) return;
+      const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+      if (!giro) {
+        if (Math.abs(dx) < 10) return;
+        if (Math.abs(dy) > Math.abs(dx)) { ini = null; return; } // é rolagem
+        if (!comeca(dx < 0 ? 1 : -1)) { ini = null; return; }
+        try { L.setPointerCapture(e.pointerId); } catch (er) {}
+      }
+      const frac = Math.min(1, Math.abs(dx) / (ini.w * 0.9));
+      pinta(giro.dir > 0 ? (dx < 0 ? frac * 180 : 0) : (dx > 0 ? 180 - frac * 180 : 180));
+      e.preventDefault();
+    });
+    const solta = (e) => {
+      if (!ini) return; ini = null;
+      if (!giro) return;
+      termina(giro.dir > 0 ? giro.ang > 55 : giro.ang < 125);
+    };
+    L.addEventListener('pointerup', solta); L.addEventListener('pointercancel', solta);
+    // setas do teclado (quando não estiver escrevendo)
+    if (!window.__livroTeclas) {
+      window.__livroTeclas = true;
+      document.addEventListener('keydown', (e) => {
+        if (e.target.closest && e.target.closest('input,textarea')) return;
+        const nav = document.querySelector('.navlivro');
+        if (e.key === 'ArrowRight') nav && nav.querySelector('[data-l=prox]').click();
+        if (e.key === 'ArrowLeft') nav && nav.querySelector('[data-l=ant]').click();
+      });
+    }
     mostrar();
     return { ir, get pagina() { return i; }, total: pgs.length };
   }
