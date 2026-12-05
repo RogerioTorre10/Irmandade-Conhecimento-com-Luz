@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Batalha Naval Doce • Doce Confusão</title>
+<meta name="description" content="Batalha Naval Doce: posicione sua frota de doces no mar azul e dispare no mar vermelho do adversário. Jogue online (cada um no seu aparelho) ou contra o computador. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:980px}
+  .status{background:rgba(255,248,236,.97);border:3px solid var(--choco);border-radius:18px;padding:8px 12px;text-align:center;font-weight:800;font-size:16px;margin:0 auto 10px}
+  .status small{display:block;font-weight:600;font-size:13px;opacity:.8}
+  .mares{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:flex-start}
+  .mar{flex:1 1 300px;max-width:460px}
+  .mar h2{margin:0 0 4px;font-size:17px;text-align:center}
+  .mar.azul h2{color:#1565c0}.mar.vermelho h2{color:#c62828}
+  .grade{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;padding:6px;border-radius:16px;border:4px solid;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .azul .grade{background:#0d47a1;border-color:#0d47a1}
+  .vermelho .grade{background:#8e1b1b;border-color:#8e1b1b}
+  .rot{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:clamp(10px,2.6vw,14px)}
+  .cel{aspect-ratio:1;border-radius:4px;position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(11px,3.4vw,20px);line-height:1}
+  .azul .cel{background:#42a5f5}
+  .vermelho .cel{background:#ef5350;cursor:crosshair}
+  .vermelho.ativa .cel:not(.agua):not(.acerto):hover{background:#ff8a80}
+  .cel.navio{background:#8d6e63 !important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+  .cel.navio.n0{background:#d81b60 !important}.cel.navio.n1{background:#6d4c41 !important}.cel.navio.n2{background:#fb8c00 !important}.cel.navio.n3{background:#ec407a !important}.cel.navio.n4{background:#c79a5b !important}
+  .cel.previa{background:#a5d6a7 !important}.cel.previa.ruim{background:#ef9a9a !important}
+  .cel.agua::after{content:'';width:30%;height:30%;border-radius:50%;background:rgba(255,255,255,.85)}
+  .cel.acerto{background:#ffb300 !important}
+  .cel.acerto::after{content:'💥'}
+  .cel.afundado{background:#3e2723 !important}
+  .cel.afundado::after{content:'💀';font-size:.8em}
+  .cel.ultimo{outline:3px solid #fff;outline-offset:-2px}
+  .frota{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .frota button{font:inherit;font-size:13px;font-weight:800;padding:6px 10px;border-radius:999px;border:2px solid #e8d5bd;background:#fff;color:#3b1f0d}
+  .frota button[aria-pressed="true"]{border-color:var(--rosa);background:#ffe3ee}
+  .frota button.posto{opacity:.55;text-decoration:line-through}
+  .frota .afund{text-decoration:line-through;opacity:.6}
+  .acoes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+  .campo{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid #e8d5bd;margin:4px 0 10px}
+  .msg{font-weight:800;min-height:1.3em;margin:6px 0}
+  .codigo{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--rosa-dk)}
+  .jd-caixa{max-height:92vh;overflow:auto}
+  .modos-jogo{display:grid;gap:8px;margin:10px 0}
+  .esconde{display:none !important}
+  .legenda{font-size:12px;text-align:center;opacity:.8;margin-top:4px}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Batalha Naval Doce<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="status" id="status">Escolha como jogar</div>
+  <div id="convite" style="text-align:center"></div>
+  <div class="mares">
+    <section class="mar vermelho" id="mar-v"><h2>🎯 Mar do adversário: toque para atirar</h2><div class="grade" id="g-v"></div><div class="frota" id="frota-v"></div></section>
+    <section class="mar azul" id="mar-a"><h2>🛳️ Minha frota</h2><div class="grade" id="g-a"></div>
+      <div id="montagem">
+        <div class="frota" id="frota-a"></div>
+        <div class="acoes"><button type="button" class="jd-btn claro" id="b-girar">↻ Girar (deitado)</button><button type="button" class="jd-btn claro" id="b-aleatorio">🎲 Aleatório</button><button type="button" class="jd-btn" id="b-pronto">✅ Pronto</button></div>
+        <p class="legenda">Escolha um barco, toque no mar azul para colocar. Toque num barco já posto para tirar.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">⚓ Batalha Naval Doce</h2>
+    <div id="tela-p">
+      <p>Cada um esconde a sua <b>frota de doces</b> no <b style="color:#1565c0">mar azul</b> e dispara no <b style="color:#c62828">mar vermelho</b>, que é o mar do adversário, usando a letra da coluna e o número da linha.</p>
+      <ul style="text-align:left">
+        <li>💥 Acertou um barco? <b>Atira de novo!</b></li>
+        <li>⚪ Caiu na água: a vez passa para o outro.</li>
+        <li>🏆 Ganha quem afundar a frota inteira primeiro.</li>
+      </ul>
+      <label for="nome"><b>Seu nome</b></label>
+      <input class="campo" id="nome" maxlength="16" placeholder="Ex.: Bia" />
+      <div class="modos-jogo" id="modos-jogo">
+        <button type="button" class="jd-btn" data-m="online">📲 Jogar online (cada um no seu aparelho)</button>
+        <button type="button" class="jd-btn claro" data-m="cpu">🤖 Contra o computador</button>
+      </div>
+      <p class="msg" id="msg-tela" style="color:#c62828"></p>
+    </div>
+    <div class="jd-acoes" id="tela-acoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script src="/assets/js/jogos-online.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const N = 10, COLS = 'ABCDEFGHIJ';
+  const FROTA = [['🍰 Porta-bolos', 5], ['🍫 Navio Brigadeirão', 4], ['🍭 Barco Pirulito', 3], ['🫧 Submarino Chiclete', 3], ['🥜 Bote Paçoca', 2]];
+  const nomeCasa = (r, c) => COLS[c] + (r + 1);
+
+  let modo = null, eu = 0, nomes = ['Você', 'Adversário'], partida = null;
+  let meus = [];            // navios: {i, r, c, h, tam, cel:[[r,c]], acertos}
+  let tirosRecebidos = {};  // "r,c" -> 'agua'|'acerto'
+  let meusTiros = {};       // "r,c" -> 'agua'|'acerto'|'afundado'
+  let inimigosAfundados = [];
+  let sel = 0, deitado = true, fase = 'montar', vez = 0, prontos = [false, false], ultimo = null, acabou = false;
+  let cpu = null;           // estado do computador
+
+  // ---------- grades ----------
+  function montaGrade(id, aoTocar, aoPassar) {
+    const g = $(id); g.innerHTML = '';
+    const canto = document.createElement('div'); canto.className = 'rot'; g.appendChild(canto);
+    for (let c = 0; c < N; c++) { const d = document.createElement('div'); d.className = 'rot'; d.textContent = COLS[c]; g.appendChild(d); }
+    for (let r = 0; r < N; r++) {
+      const d = document.createElement('div'); d.className = 'rot'; d.textContent = r + 1; g.appendChild(d);
+      for (let c = 0; c < N; c++) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'cel'; b.dataset.r = r; b.dataset.c = c; b.setAttribute('aria-label', nomeCasa(r, c));
+        b.onclick = () => aoTocar(r, c);
+        if (aoPassar) { b.onmouseenter = () => aoPassar(r, c); b.onmouseleave = () => aoPassar(-1, -1); }
+        g.appendChild(b);
+      }
+    }
+  }
+  const cel = (id, r, c) => $(id).querySelector(`.cel[data-r="${r}"][data-c="${c}"]`);
+
+  // ---------- montar a frota ----------
+  function celulas(r, c, tam, h) { const out = []; for (let k = 0; k < tam; k++) out.push(h ? [r, c + k] : [r + k, c]); return out; }
+  function cabe(lista, r, c, tam, h, ignora) {
+    const cs = celulas(r, c, tam, h);
+    if (cs.some(([a, b]) => a < 0 || b < 0 || a >= N || b >= N)) return false;
+    const ocup = new Set(); lista.forEach((n) => { if (n.i !== ignora) n.cel.forEach(([a, b]) => ocup.add(a + ',' + b)); });
+    return cs.every(([a, b]) => !ocup.has(a + ',' + b));
+  }
+  function aleatorio() {
+    const lista = [];
+    FROTA.forEach(([, tam], i) => { let ok = false; while (!ok) { const h = Math.random() < 0.5, r = Math.floor(Math.random() * N), c = Math.floor(Math.random() * N); if (cabe(lista, r, c, tam, h)) { lista.push({ i, r, c, h, tam, cel: celulas(r, c, tam, h), acertos: 0 }); ok = true; } } });
+    return lista;
+  }
+  function tocarAzul(r, c) {
+    if (fase !== 'montar') return;
+    const ja = meus.find((n) => n.cel.some(([a, b]) => a === r && b === c));
+    if (ja) { meus = meus.filter((n) => n !== ja); sel = ja.i; JD.som('move'); desenhar(); return; }
+    if (meus.some((n) => n.i === sel)) { sel = FROTA.findIndex((_, i) => !meus.some((n) => n.i === i)); if (sel < 0) return; }
+    const tam = FROTA[sel][1];
+    if (!cabe(meus, r, c, tam, deitado)) { JD.som('erro'); return; }
+    meus.push({ i: sel, r, c, h: deitado, tam, cel: celulas(r, c, tam, deitado), acertos: 0 }); JD.som('clique');
+    const prox = FROTA.findIndex((_, i) => !meus.some((n) => n.i === i)); if (prox >= 0) sel = prox;
+    desenhar();
+  }
+  function previa(r, c) {
+    $('g-a').querySelectorAll('.previa').forEach((x) => x.classList.remove('previa', 'ruim'));
+    if (fase !== 'montar' || r < 0 || meus.some((n) => n.i === sel)) return;
+    const tam = FROTA[sel][1], ok = cabe(meus, r, c, tam, deitado);
+    celulas(r, c, tam, deitado).forEach(([a, b]) => { const e = cel('g-a', a, b); if (e) e.classList.add('previa', ok ? 'x' : 'ruim'); });
+  }
+  $('b-girar').onclick = () => { deitado = !deitado; $('b-girar').textContent = deitado ? '↻ Girar (deitado)' : '↻ Girar (em pé)'; JD.som('move'); };
+  $('b-aleatorio').onclick = () => { if (fase !== 'montar') return; meus = aleatorio(); JD.som('move'); desenhar(); };
+  $('b-pronto').onclick = () => {
+    if (fase !== 'montar') return;
+    if (meus.length < FROTA.length) { status('Ainda faltam barcos para posicionar!', 'Toque num barco da lista e depois no mar azul.'); JD.som('erro'); return; }
+    fase = 'pronto'; JD.som('clique');
+    try { if (partida && partida.info) sessionStorage.setItem('naval:frota:' + partida.info.codigo, JSON.stringify(meus)); } catch (_) {}
+    if (modo === 'cpu') { prontos = [true, true]; fase = 'batalha'; vez = 0; desenhar(); return; }
+    prontos[eu] = true; tentarMandarPronto(); desenhar();
+  };
+  // para não atropelar: o jogador 2 só manda "pronto" depois de receber o "pronto" do jogador 1
+  let mandouPronto = false;
+  function tentarMandarPronto() {
+    if (mandouPronto || !prontos[eu]) return;
+    if (eu === 1 && !prontos[0]) return;
+    mandouPronto = true; partida.enviar({ t: 'pronto' }).then(() => { aplicar(eu, { t: 'pronto' }); desenhar(); }).catch(() => { mandouPronto = false; setTimeout(tentarMandarPronto, 1500); });
+  }
+
+  // ---------- batalha ----------
+  function tocarVermelho(r, c) {
+    if (fase !== 'batalha' || acabou || vez !== eu || esperandoResposta) return;
+    if (meusTiros[r + ',' + c]) { JD.som('erro'); return; }
+    esperandoResposta = true; JD.som('clique');
+    if (modo === 'cpu') { const res = cpuResponde(r, c); setTimeout(() => recebeResultado({ r, c, ...res }), 300); return; }
+    partida.enviar({ t: 'tiro', r, c }).catch(() => { esperandoResposta = false; status('⚠️ Não consegui enviar o tiro. Tente de novo.'); });
+    desenhar();
+  }
+  let esperandoResposta = false;
+  // o adversário atirou em mim: vejo se acertou e respondo
+  function recebeTiro(r, c) {
+    const k = r + ',' + c; let v = 'agua', navio = null;
+    const n = meus.find((x) => x.cel.some(([a, b]) => a === r && b === c));
+    if (n && !tirosRecebidos[k]) { n.acertos++; v = n.acertos >= n.tam ? 'afundou' : 'acerto'; navio = n.i; }
+    else if (n) v = 'acerto';
+    tirosRecebidos[k] = n ? 'acerto' : 'agua'; ultimo = { mar: 'a', r, c };
+    const todos = meus.every((x) => x.acertos >= x.tam);
+    const res = { t: 'res', r, c, v, navio, cel: v === 'afundou' ? n.cel : null };
+    if (todos) { res.fim = true; res.frota = meus.map((x) => ({ i: x.i, cel: x.cel })); }
+    JD.som(v === 'agua' ? 'move' : 'erro');
+    if (v === 'agua') vez = eu;          // errou: agora é minha vez
+    if (todos) { acabou = true; fimDeJogo(false); }
+    desenhar();
+    return res;
+  }
+  function recebeResultado(res) {
+    esperandoResposta = false;
+    const k = res.r + ',' + res.c; ultimo = { mar: 'v', r: res.r, c: res.c };
+    if (res.v === 'agua') { meusTiros[k] = 'agua'; vez = 1 - eu; JD.som('move'); }
+    else { meusTiros[k] = 'acerto'; JD.som('come'); }
+    if (res.v === 'afundou') { res.cel.forEach(([a, b]) => (meusTiros[a + ',' + b] = 'afundado')); inimigosAfundados.push(res.navio); JD.som('vitoria'); }
+    if (res.fim) { acabou = true; fimDeJogo(true, res.frota); }
+    desenhar();
+    if (modo === 'cpu' && vez === 1 && !acabou) setTimeout(cpuAtira, 800);
+  }
+
+  function fimDeJogo(venci, frotaInimiga) {
+    if (frotaInimiga) frotaInimiga.forEach((n) => n.cel.forEach(([a, b]) => { const k = a + ',' + b; if (!meusTiros[k]) meusTiros[k] = 'revela'; }));
+    if (venci) { JD.som('vitoria'); JD.confete(); }
+    else JD.som('derrota');
+    const chave = 'naval:vitorias:' + (modo || ''), v = JD.ler(chave, 0) + (venci ? 1 : 0); if (venci) JD.gravar(chave, v);
+    setTimeout(() => tela(venci ? '🏆 Você venceu a batalha!' : '💀 Sua frota afundou!', venci ? `<p>Você afundou a frota inteira de <b>${nomes[1 - eu]}</b>! 🎉</p>` : `<p><b>${nomes[1 - eu]}</b> afundou todos os seus barcos. Revanche?</p>`, [['↺ Jogar de novo', () => (location.href = location.pathname)]]), 1200);
+  }
+
+  // ---------- computador ----------
+  function iniciaCpu() { cpu = { frota: aleatorio(), recebidos: {}, alvos: [], tentados: new Set() }; }
+  function cpuResponde(r, c) {
+    const k = r + ',' + c; const n = cpu.frota.find((x) => x.cel.some(([a, b]) => a === r && b === c));
+    if (!n || cpu.recebidos[k]) { cpu.recebidos[k] = 1; return n ? { v: 'acerto' } : { v: 'agua' }; }
+    cpu.recebidos[k] = 1; n.acertos++;
+    const afundou = n.acertos >= n.tam, todos = cpu.frota.every((x) => x.acertos >= x.tam);
+    return { v: afundou ? 'afundou' : 'acerto', navio: n.i, cel: afundou ? n.cel : null, fim: todos || undefined, frota: todos ? cpu.frota : undefined };
+  }
+  function cpuAtira() {
+    if (acabou || vez !== 1) return;
+    let alvo = null;
+    while (cpu.alvos.length && !alvo) { const a = cpu.alvos.pop(); if (!cpu.tentados.has(a[0] + ',' + a[1])) alvo = a; }
+    if (!alvo) { do { const r = Math.floor(Math.random() * N), c = Math.floor(Math.random() * N); if ((r + c) % 2 === 0 && !cpu.tentados.has(r + ',' + c)) alvo = [r, c]; } while (!alvo && cpu.tentados.size < 100); if (!alvo) for (let r = 0; r < N && !alvo; r++) for (let c = 0; c < N && !alvo; c++) if (!cpu.tentados.has(r + ',' + c)) alvo = [r, c]; }
+    const [r, c] = alvo; cpu.tentados.add(r + ',' + c);
+    const res = recebeTiro(r, c);
+    if (res.v === 'acerto') [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].forEach(([a, b]) => { if (a >= 0 && b >= 0 && a < N && b < N && !cpu.tentados.has(a + ',' + b)) cpu.alvos.push([a, b]); });
+    if (res.v === 'afundou') cpu.alvos = [];
+    if (res.v !== 'agua' && !acabou) setTimeout(cpuAtira, 800);
+  }
+
+  // ---------- desenho ----------
+  function status(t, sub) { $('status').innerHTML = t + (sub ? `<small>${sub}</small>` : ''); }
+  function desenhar() {
+    // mar azul
+    $('g-a').querySelectorAll('.cel').forEach((e) => { e.className = 'cel'; });
+    meus.forEach((n) => n.cel.forEach(([a, b]) => cel('g-a', a, b).classList.add('navio', 'n' + n.i)));
+    Object.entries(tirosRecebidos).forEach(([k, v]) => { const [a, b] = k.split(',').map(Number); cel('g-a', a, b).classList.add(v); });
+    meus.forEach((n) => { if (n.acertos >= n.tam) n.cel.forEach(([a, b]) => cel('g-a', a, b).classList.add('afundado')); });
+    // mar vermelho
+    $('g-v').querySelectorAll('.cel').forEach((e) => { e.className = 'cel'; });
+    Object.entries(meusTiros).forEach(([k, v]) => { const [a, b] = k.split(',').map(Number); const e = cel('g-v', a, b); if (v === 'revela') e.classList.add('navio'); else e.classList.add(v === 'afundado' ? 'afundado' : v); });
+    if (ultimo) { const e = cel(ultimo.mar === 'a' ? 'g-a' : 'g-v', ultimo.r, ultimo.c); if (e) e.classList.add('ultimo'); }
+    $('mar-v').classList.toggle('ativa', fase === 'batalha' && vez === eu && !acabou);
+    // listas de barcos
+    const fa = $('frota-a'); fa.innerHTML = '';
+    FROTA.forEach(([nome, tam], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${nome} (${tam})`; b.setAttribute('aria-pressed', String(i === sel)); if (meus.some((n) => n.i === i)) b.className = 'posto'; b.onclick = () => { sel = i; desenhar(); }; fa.appendChild(b); });
+    const fv = $('frota-v'); fv.innerHTML = '';
+    if (fase === 'batalha') FROTA.forEach(([nome, tam], i) => { const s = document.createElement('span'); s.className = inimigosAfundados.includes(i) ? 'afund' : ''; s.style.cssText = 'font-size:12px;font-weight:800;background:#fff;border-radius:999px;padding:3px 8px'; s.textContent = `${nome} (${tam})`; fv.appendChild(s); });
+    $('montagem').classList.toggle('esconde', fase !== 'montar');
+    $('mar-v').classList.toggle('esconde', fase === 'montar');
+    // mensagens
+    if (fase === 'montar') status('🛳️ Posicione sua frota no mar azul', 'Escolha o barco, toque no mar. Use ↻ para girar ou 🎲 para sortear.');
+    else if (fase === 'pronto') status('⏳ Frota pronta!', `Esperando ${nomes[1 - eu] || 'o outro jogador'} posicionar os barcos…`);
+    else if (acabou) status('🏁 Fim da batalha!');
+    else if (vez === eu) status(esperandoResposta ? '🎯 Disparando…' : '🎯 Sua vez! Atire no mar vermelho.', ultimoTxt());
+    else status(modo === 'cpu' ? '🤖 O computador está mirando…' : `⏳ Vez de ${nomes[1 - eu]} atirar…`, ultimoTxt());
+  }
+  function ultimoTxt() {
+    if (!ultimo) return '';
+    const k = ultimo.r + ',' + ultimo.c;
+    if (ultimo.mar === 'v') { const v = meusTiros[k]; return `Seu tiro em ${nomeCasa(ultimo.r, ultimo.c)}: ${v === 'agua' ? 'água ⚪' : v === 'afundado' ? 'AFUNDOU um barco! 💀' : 'ACERTOU! 💥 Atire de novo.'}`; }
+    const v = tirosRecebidos[k]; const n = meus.find((x) => x.cel.some(([a, b]) => a === ultimo.r && b === ultimo.c));
+    return `${modo === 'cpu' ? 'O computador' : nomes[1 - eu]} atirou em ${nomeCasa(ultimo.r, ultimo.c)}: ${v === 'agua' ? 'água ⚪' : n && n.acertos >= n.tam ? 'afundou o seu ' + FROTA[n.i][0] + '! 💀' : 'acertou! 💥'}`;
+  }
+
+  // ---------- telas, online ----------
+  function tela(t, html, botoes) {
+    $('tela-t').textContent = t; $('tela-p').innerHTML = html;
+    const ac = $('tela-acoes'); ac.innerHTML = '';
+    (botoes || []).forEach(([txt, fn, cls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jd-btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; ac.appendChild(b); });
+    $('tela').classList.add('ativa');
+  }
+  $('nome').value = JD.ler('naval:nome', '');
+  const codigoUrl = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  if (codigoUrl) {
+    $('modos-jogo').innerHTML = `<p>Você foi chamado para a sala <span class="codigo">${codigoUrl}</span>!</p><button type="button" class="jd-btn" id="b-entrar">▶ Entrar na batalha</button>`;
+    $('b-entrar').onclick = () => entrarOnline(codigoUrl);
+  } else $('modos-jogo').querySelectorAll('button').forEach((b) => b.onclick = () => escolhe(b.dataset.m));
+  function pegaNome() { const n = $('nome').value.trim(); if (!n) { $('msg-tela').textContent = 'Escreva seu nome 🙂'; $('nome').focus(); return null; } JD.gravar('naval:nome', n); return n; }
+  function iniciar() { montaGrade('g-a', tocarAzul, previa); montaGrade('g-v', tocarVermelho); $('tela').classList.remove('ativa'); desenhar(); }
+  function escolhe(m) {
+    const n = pegaNome(); if (!n) return;
+    if (m === 'cpu') { modo = 'cpu'; eu = 0; nomes = [n, '🤖 Computador']; iniciaCpu(); iniciar(); return; }
+    modo = 'online'; partida = new JDOnline.Partida('naval'); $('msg-tela').textContent = 'Criando a sala…';
+    partida.criar(n).then((info) => {
+      eu = info.lado; nomes = [n, '']; history.replaceState(null, '', '?sala=' + info.codigo); iniciar();
+      $('convite').innerHTML = `<p>Sala <span class="codigo">${info.codigo}</span></p><button type="button" class="jd-btn" id="b-conv">📲 Chamar pelo WhatsApp</button>`;
+      $('b-conv').onclick = () => partida.compartilhar('⚓ Batalha Naval Doce');
+      ouvir();
+    }).catch((e) => { $('msg-tela').textContent = e.message || 'Não consegui criar a sala.'; });
+  }
+  function entrarOnline(codigo) {
+    const n = pegaNome(); if (!n) return;
+    modo = 'online'; partida = new JDOnline.Partida('naval'); $('msg-tela').textContent = 'Entrando…';
+    partida.entrar(codigo, n).then((info) => {
+      eu = info.lado;
+      // recarregou no meio da partida: recupera a frota que estava neste aparelho
+      try { const f = JSON.parse(sessionStorage.getItem('naval:frota:' + info.codigo) || 'null'); if (f) { meus = f.map((x) => ({ ...x, acertos: 0 })); fase = 'pronto'; prontos[eu] = true; mandouPronto = true; } } catch (_) {}
+      iniciar(); ouvir();
+    }).catch((e) => { $('msg-tela').textContent = e.status === 404 ? 'Essa sala não existe mais.' : e.status === 409 ? 'Essa sala já tem dois jogadores.' : (e.message || 'Não consegui entrar.'); });
+  }
+  function aplicar(lado, j) {
+    if (j.t === 'pronto') { prontos[lado] = true; if (lado === eu) mandouPronto = true; if (prontos[0] && prontos[1]) { fase = 'batalha'; vez = 0; } }
+    else if (j.t === 'tiro') {
+      if (lado === eu) { esperandoResposta = true; return; }
+      const res = recebeTiro(j.r, j.c); return res;
+    } else if (j.t === 'res') {
+      if (lado === eu) { // minha resposta a um tiro (ao recarregar a página)
+        return;
+      }
+      recebeResultado(j);
+    }
+  }
+  function ouvir() {
+    let respostas = [];
+    partida.ouvir((estado, novas) => {
+      if (estado.perdida) { tela('Sala encerrada', '<p>Essa sala não existe mais.</p>', [['↺ Recomeçar', () => (location.href = location.pathname)]]); return; }
+      if (estado.nomes) nomes = estado.nomes.map((x, i) => x || (i ? 'Esperando…' : 'Jogador 1'));
+      if (estado.jogadores === 2 && $('convite').innerHTML) { $('convite').innerHTML = ''; JD.som('vitoria'); }
+      // aplica tudo na ordem; os tiros que chegaram para mim e ainda não foram respondidos geram resposta
+      let pendente = null;
+      novas.forEach((j) => {
+        if (j.jogada.t === 'tiro' && j.lado !== eu) pendente = j.jogada;
+        if (j.jogada.t === 'res' && j.lado === eu) { pendente = null; reaplicaMinhaResposta(j.jogada); return; }
+        if (j.jogada.t === 'tiro' && j.lado !== eu) return; // resolve depois
+        aplicar(j.lado, j.jogada);
+      });
+      if (pendente) { const res = recebeTiro(pendente.r, pendente.c); partida.enviar(res, res.fim ? 'fim:' + eu : null).catch(() => {}); }
+      tentarMandarPronto();
+      if (estado.fim && estado.fim.startsWith('desistiu') && !acabou) { acabou = true; tela('🚪 A batalha acabou', '<p>O outro jogador saiu.</p>', [['↺ Nova batalha', () => (location.href = location.pathname)]]); }
+      desenhar();
+    });
+  }
+  // ao recarregar: refaz no meu mar os tiros que eu já tinha respondido
+  function reaplicaMinhaResposta(res) {
+    const k = res.r + ',' + res.c; if (tirosRecebidos[k]) return;
+    const n = meus.find((x) => x.cel.some(([a, b]) => a === res.r && b === res.c));
+    if (n) n.acertos++; tirosRecebidos[k] = n ? 'acerto' : 'agua'; vez = res.v === 'agua' ? eu : 1 - eu;
+  }
+  window.__naval = { get fase() { return fase; }, get vez() { return vez; }, get eu() { return eu; }, get meus() { return meus; }, get meusTiros() { return meusTiros; }, get acabou() { return acabou; }, tocarVermelho, aleatorio: () => $('b-aleatorio').click(), pronto: () => $('b-pronto').click() };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

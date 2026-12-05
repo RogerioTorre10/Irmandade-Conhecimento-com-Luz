@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Acerte a Palavra • Doce Confusão</title>
+<meta name="description" content="Acerte a Palavra: um escreve a palavra secreta e dá a dica, o outro tenta adivinhar letra por letra. Cada letra vale um coração! Jogue online, no mesmo aparelho ou contra o computador. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:640px}
+  .placar{display:flex;gap:8px;justify-content:center;align-items:stretch;margin:0 auto 10px}
+  .jog{flex:1;background:rgba(255,248,236,.96);border:3px solid #e8d5bd;border-radius:16px;padding:6px 8px;text-align:center;font-weight:800}
+  .jog.vez{border-color:var(--rosa);box-shadow:0 0 0 3px rgba(255,111,165,.3)}
+  .jog .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .jog .cor{font-size:22px;color:#e53935}
+  .jog .papel{font-size:11px;opacity:.75;font-weight:700}
+  .painel{background:rgba(255,248,236,.97);border:3px solid var(--choco);border-radius:22px;padding:14px;box-shadow:0 6px 0 rgba(92,51,23,.25);text-align:center}
+  .dica{font-size:17px;margin:0 0 12px}
+  .dica b{color:var(--rosa-dk)}
+  .palavra{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 14px}
+  .palavra .q{width:clamp(28px,9vw,44px);height:clamp(36px,11vw,54px);border-radius:10px;background:#bdbdbd;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:clamp(20px,6vw,30px);font-weight:900;color:#3b1f0d;text-transform:uppercase}
+  .palavra .q.ok{background:#fff3c4;animation:entra .4s}
+  .palavra .q.perdeu{background:#ffcdd2}
+  .palavra .esp{width:16px}
+  @keyframes entra{from{transform:scale(.3) rotate(-20deg)}to{transform:none}}
+  .chute{display:flex;gap:8px;justify-content:center;align-items:center;margin:6px 0}
+  .chute input{width:64px;height:56px;font-size:30px;font-weight:900;text-align:center;text-transform:uppercase;border-radius:14px;border:3px solid var(--choco)}
+  .teclas{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:10px}
+  .teclas button{width:34px;height:38px;border-radius:9px;border:2px solid #e8d5bd;background:#fff;font-weight:800;font-size:16px;color:#3b1f0d}
+  .teclas button.certa{background:#c8e6c9;border-color:#66bb6a}
+  .teclas button.errada{background:#ffcdd2;border-color:#ef5350;text-decoration:line-through}
+  .teclas button:disabled{opacity:.85}
+  .erros{font-size:15px;margin-top:8px}
+  .campo{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid #e8d5bd;margin:4px 0 10px}
+  .msg{font-weight:800;min-height:1.4em;margin:6px 0}
+  .codigo{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--rosa-dk)}
+  .jd-caixa{max-height:92vh;overflow:auto}
+  .modos-jogo{display:grid;gap:8px;margin:10px 0}
+  .esconde{display:none !important}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Acerte a Palavra<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="placar" id="placar">
+    <div class="jog" id="j0"><div class="nm" id="n0">Jogador 1</div><div class="cor"><span id="c0">0</span> ❤️</div><div class="papel" id="p0"></div></div>
+    <div class="jog" id="j1"><div class="nm" id="n1">Jogador 2</div><div class="cor"><span id="c1">0</span> ❤️</div><div class="papel" id="p1"></div></div>
+  </div>
+
+  <!-- quem escreve a palavra -->
+  <section class="painel esconde" id="v-escrever">
+    <h2 style="margin:0 0 6px">✍️ Sua vez de escrever</h2>
+    <p style="margin:0 0 10px">Escreva a palavra secreta e uma dica. O outro só vai ver quadradinhos cinzas!</p>
+    <input class="campo" id="in-palavra" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Palavra secreta (ex.: BRIGADEIRO)" />
+    <input class="campo" id="in-dica" maxlength="60" autocomplete="off" placeholder="Dica (ex.: doce de festa)" />
+    <p class="msg" id="msg-escrever"></p>
+    <button type="button" class="jd-btn" id="b-enviar-palavra">🔒 Esconder e começar</button>
+  </section>
+
+  <!-- tabuleiro da rodada -->
+  <section class="painel esconde" id="v-jogo">
+    <p class="dica">💡 Dica: <b id="t-dica"></b></p>
+    <div class="palavra" id="palavra"></div>
+    <div id="area-chute">
+      <div class="chute"><input id="in-letra" maxlength="1" autocomplete="off" autocapitalize="characters" aria-label="Letra" /><button type="button" class="jd-btn" id="b-chutar">Chutar</button></div>
+      <div class="teclas" id="teclas"></div>
+    </div>
+    <p class="erros" id="t-erros"></p>
+    <p class="msg" id="msg-jogo"></p>
+  </section>
+
+  <section class="painel esconde" id="v-espera"><p class="msg" id="msg-espera">Esperando…</p><div id="convite"></div></section>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🔤 Acerte a Palavra</h2>
+    <div id="tela-p">
+      <p>Um escreve a <b>palavra secreta</b> e dá uma <b>dica</b>. O outro vê só <b>quadradinhos cinzas</b> e chuta uma letra por vez.</p>
+      <ul style="text-align:left">
+        <li>✅ Acertou a letra: ela vai para o lugar certo e <b>quem chutou ganha 1 ❤️</b>.</li>
+        <li>❌ Errou: <b>quem escreveu ganha 1 ❤️</b>.</li>
+        <li>🔁 Depois os dois trocam de papel. Partida de 4 rodadas: ganha quem juntar mais corações!</li>
+      </ul>
+      <label for="nome"><b>Seu nome</b></label>
+      <input class="campo" id="nome" maxlength="16" placeholder="Ex.: Bia" />
+      <div class="modos-jogo" id="modos-jogo">
+        <button type="button" class="jd-btn" data-m="online">📲 Jogar online (cada um no seu aparelho)</button>
+        <button type="button" class="jd-btn choco" data-m="local">👫 Dois no mesmo aparelho</button>
+        <button type="button" class="jd-btn claro" data-m="cpu">🤖 Contra o computador</button>
+      </div>
+      <p class="msg" id="msg-tela" style="color:#c62828"></p>
+    </div>
+    <div class="jd-acoes" id="tela-acoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script src="/assets/js/jogos-online.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const RODADAS = 4, MAX_ERROS = 6;
+  const ALFA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+  const semAcento = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  // palavras do computador (com dica)
+  const BANCO = [
+    ['BRIGADEIRO', 'doce de festa coberto de granulado'], ['PAÇOCA', 'doce de amendoim'], ['PIRULITO', 'doce no palito'], ['CHICLETE', 'faz bola e gruda'], ['MARSHMALLOW', 'doce fofinho que derrete na fogueira'],
+    ['BEIJINHO', 'docinho de coco com cravo'], ['QUINDIM', 'doce amarelinho de gema e coco'], ['PUDIM', 'sobremesa com calda de caramelo'], ['SORVETE', 'gelado na casquinha'], ['CHOCOLATE', 'feito de cacau'],
+    ['DETETIVE', 'profissão do Chocoholmes'], ['BANDEJA', 'onde só cabem 5 doces'], ['ANIVERSARIO', 'a festa da Lulu'], ['CONFEITARIA', 'loja de doces'], ['GRANULADO', 'chuvinha colorida em cima do doce'],
+    ['GIRAFA', 'animal do pescoço comprido'], ['ELEFANTE', 'animal com tromba'], ['BORBOLETA', 'já foi lagarta'], ['PINGUIM', 'ave que não voa e vive no gelo'], ['TARTARUGA', 'anda devagar com a casa nas costas'],
+    ['GUITARRA', 'instrumento com cordas e amplificador'], ['TECLADO', 'instrumento de teclas'], ['BICICLETA', 'duas rodas e pedal'], ['FOGUETE', 'vai para o espaço'], ['ARCO-ÍRIS', 'aparece depois da chuva'],
+    ['ABACAXI', 'fruta com coroa'], ['MELANCIA', 'fruta grande, verde por fora e vermelha por dentro'], ['MORANGO', 'fruta vermelha com sementinhas por fora'], ['CELULAR', 'a Pipocuda não larga o dela'], ['FUTEBOL', 'esporte com bola e gol'],
+    ['DINOSSAURO', 'viveu há milhões de anos'], ['CASTELO', 'onde moram reis e rainhas'], ['PIRATA', 'tem tapa-olho e procura tesouro'], ['VULCÃO', 'montanha que solta lava'], ['ESTRELA', 'brilha no céu à noite'],
+    ['AMIZADE', 'o que a gente tem com os amigos'], ['ESCOLA', 'lugar de estudar'], ['PRESENTE', 'ganha no aniversário'], ['BALÃO', 'enche de ar e enfeita a festa'], ['MÁGICO', 'tira coelho da cartola']
+  ];
+  const FREQ = 'AEOSRINDMUTCLPVGHQBFZJXKWY'.split('');
+
+  let modo = null, eu = 0, nomes = ['Jogador 1', 'Jogador 2'], partida = null;
+  // estado reconstruído a partir da lista de jogadas (igual nos dois aparelhos)
+  let st = null;
+  let segredo = null; // a palavra de verdade (só no aparelho de quem escreveu, ou no modo local/computador)
+  function novoEstado() { return { rodada: 0, coracoes: [0, 0], fase: 'escrever', len: 0, mascara: [], dica: '', tentadas: [], erros: 0, revel: [], prontos: 0 }; }
+  const escritor = (r) => r % 2;            // rodada 0: jogador 0 escreve; depois alterna
+  const adivinha = (r) => 1 - escritor(r);
+  const partidaN = () => Math.floor(st.rodada / RODADAS);
+
+  function aplicar(lado, j) {
+    if (j.t === 'palavra') {
+      st.fase = 'chutar'; st.len = j.len; st.mascara = j.mascara; st.dica = j.dica; st.tentadas = []; st.erros = 0; st.revel = j.mascara.map((c) => (c ? c : null));
+    } else if (j.t === 'letra') {
+      st.ultimaLetra = j.l; st.fase = 'resposta';
+    } else if (j.t === 'res') {
+      st.tentadas.push(j.l);
+      if (j.pos.length) { j.pos.forEach((p, k) => (st.revel[p] = j.chars[k])); st.coracoes[adivinha(st.rodada)]++; }
+      else { st.erros++; st.coracoes[escritor(st.rodada)]++; }
+      st.fase = 'chutar';
+      if (j.palavra) { st.palavraFinal = j.palavra; st.acabou = true; st.fase = 'fimRodada'; }
+    } else if (j.t === 'proxima') {
+      st.rodada++; st.fase = 'escrever'; st.acabou = false; st.palavraFinal = null; segredo = null;
+      if (st.rodada % RODADAS === 0) st.coracoes = [0, 0];
+    }
+    desenhar();
+  }
+
+  // ---------- ações ----------
+  function enviar(j) {
+    if (modo === 'online') { aplicar(eu, j); return partida.enviar(j).catch((e) => { $('msg-jogo').textContent = '⚠️ Não consegui enviar (' + e.message + '). Tente de novo.'; }); }
+    aplicar(modo === 'cpu' ? (j.__cpu ? 1 : 0) : (j.t === 'res' || j.t === 'palavra' ? escritor(st.rodada) : adivinha(st.rodada)), j);
+    return Promise.resolve();
+  }
+  function esconderPalavra(palavra, dica) {
+    const limpa = palavra.toUpperCase().replace(/\s+/g, ' ').trim();
+    segredo = limpa;
+    if (modo === 'online' && partida && partida.info) try { sessionStorage.setItem('forca:seg:' + partida.info.codigo, JSON.stringify({ rodada: st.rodada, p: limpa })); } catch (_) {}
+    const mascara = [...limpa].map((c) => (/[A-ZÀ-Ý]/i.test(c) && /[A-Z]/.test(semAcento(c)) ? null : c));
+    return { t: 'palavra', len: limpa.length, mascara, dica: dica.trim() };
+  }
+  function responder(l) {
+    // só roda no aparelho que sabe a palavra
+    const pos = [], chars = [];
+    [...segredo].forEach((c, i) => { if (semAcento(c) === l) { pos.push(i); chars.push(c); } });
+    const revel = st.revel.slice(); pos.forEach((p, k) => (revel[p] = chars[k]));
+    const completa = revel.every((c) => c !== null);
+    const erros = st.erros + (pos.length ? 0 : 1);
+    const r = { t: 'res', l, pos, chars };
+    if (completa || erros >= MAX_ERROS) r.palavra = segredo;
+    return r;
+  }
+
+  $('b-enviar-palavra').onclick = () => {
+    const p = $('in-palavra').value.trim(), d = $('in-dica').value.trim();
+    const letras = semAcento(p).replace(/[^A-Z]/g, '');
+    if (letras.length < 3) { $('msg-escrever').textContent = 'A palavra precisa ter pelo menos 3 letras.'; return; }
+    if (!/^[A-Za-zÀ-ÿ\s-]+$/.test(p)) { $('msg-escrever').textContent = 'Use só letras (pode ter espaço ou hífen).'; return; }
+    if (d.length < 2) { $('msg-escrever').textContent = 'Escreva uma dica para ajudar.'; return; }
+    $('msg-escrever').textContent = ''; $('in-palavra').value = ''; $('in-dica').value = '';
+    JD.som('clique'); enviar(esconderPalavra(p, d));
+  };
+  function chutar(l) {
+    l = semAcento(String(l || '')).replace(/[^A-Z]/g, '').slice(0, 1);
+    $('in-letra').value = '';
+    if (!l || st.fase !== 'chutar' || !minhaVezDeChutar()) return;
+    if (st.tentadas.includes(l)) { $('msg-jogo').textContent = 'Essa letra já foi!'; return; }
+    $('msg-jogo').textContent = '';
+    if (modo === 'online') { enviar({ t: 'letra', l }); return; }
+    // local e computador: o próprio aparelho responde
+    aplicar(adivinha(st.rodada), { t: 'letra', l });
+    setTimeout(() => { const r = responder(l); aplicar(escritor(st.rodada), r); somDa(r); }, 250);
+  }
+  function somDa(r) { if (r.pos && r.pos.length) JD.som('come'); else JD.som('erro'); }
+  $('b-chutar').onclick = () => chutar($('in-letra').value);
+  $('in-letra').addEventListener('keydown', (e) => { if (e.key === 'Enter') chutar($('in-letra').value); });
+  $('in-letra').addEventListener('input', () => { if ($('in-letra').value.trim()) chutar($('in-letra').value); });
+  const tec = $('teclas');
+  ALFA.forEach((l) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.dataset.l = l; b.onclick = () => chutar(l); tec.appendChild(b); });
+
+  function minhaVezDeChutar() { return modo === 'local' ? true : adivinha(st.rodada) === eu; }
+  function minhaVezDeEscrever() { return modo === 'local' ? true : escritor(st.rodada) === eu; }
+
+  // ---------- tela ----------
+  function desenhar() {
+    if (!st) return;
+    const r = st.rodada, esc = escritor(r), adv = adivinha(r);
+    [0, 1].forEach((i) => {
+      $('n' + i).textContent = nomes[i] || ('Jogador ' + (i + 1));
+      $('c' + i).textContent = st.coracoes[i];
+      $('p' + i).textContent = i === esc ? '✍️ escreve' : '🔍 adivinha';
+      $('j' + i).classList.toggle('vez', (st.fase === 'escrever' && i === esc) || (st.fase !== 'escrever' && i === adv));
+    });
+    const vEsc = $('v-escrever'), vJogo = $('v-jogo'), vEsp = $('v-espera');
+    vEsc.classList.add('esconde'); vJogo.classList.add('esconde'); vEsp.classList.add('esconde');
+    const rodTxt = `Rodada ${(r % RODADAS) + 1} de ${RODADAS}`;
+    if (st.fase === 'escrever') {
+      if (modo === 'cpu' && esc === 1) { vEsp.classList.remove('esconde'); $('msg-espera').textContent = '🤖 O computador está escolhendo uma palavra…'; return; }
+      if (minhaVezDeEscrever()) {
+        vEsc.classList.remove('esconde');
+        vEsc.querySelector('h2').textContent = `✍️ ${modo === 'local' ? nomes[esc] + ', s' : 'S'}ua vez de escrever · ${rodTxt}`;
+        if (modo === 'local') $('msg-escrever').textContent = `${nomes[adv]}, não olhe! 🙈`;
+      } else { vEsp.classList.remove('esconde'); $('msg-espera').textContent = `✍️ ${nomes[esc]} está escrevendo a palavra secreta… (${rodTxt})`; }
+      return;
+    }
+    vJogo.classList.remove('esconde');
+    $('t-dica').textContent = st.dica;
+    const pal = $('palavra'); pal.innerHTML = '';
+    st.revel.forEach((c, i) => {
+      const fixo = st.mascara[i];
+      if (fixo === ' ') { const e = document.createElement('div'); e.className = 'esp'; pal.appendChild(e); return; }
+      const q = document.createElement('div'); q.className = 'q';
+      const final = st.palavraFinal ? st.palavraFinal[i] : null;
+      if (c) { q.textContent = c; if (!fixo) q.classList.add('ok'); }
+      else if (final) { q.textContent = final; q.classList.add('perdeu'); }
+      pal.appendChild(q);
+    });
+    tec.querySelectorAll('button').forEach((b) => {
+      const l = b.dataset.l, usada = st.tentadas.includes(l);
+      b.disabled = usada || st.fase !== 'chutar' || !minhaVezDeChutar();
+      b.className = usada ? (st.revel.some((c, i) => c && semAcento(c) === l && !st.mascara[i]) ? 'certa' : 'errada') : '';
+    });
+    $('t-erros').textContent = `Erros: ${st.erros} de ${MAX_ERROS} · ${rodTxt}`;
+    const podeChutar = st.fase === 'chutar' && minhaVezDeChutar();
+    $('area-chute').style.display = st.fase === 'fimRodada' ? 'none' : '';
+    $('in-letra').disabled = !podeChutar; $('b-chutar').disabled = !podeChutar;
+    if (st.fase === 'chutar' && !podeChutar) $('msg-jogo').textContent = modo === 'cpu' ? '🤖 O computador está pensando…' : `🔍 ${nomes[adv]} está chutando…`;
+    else if (st.fase === 'resposta') $('msg-jogo').textContent = '…';
+    else if (st.fase === 'chutar') { $('msg-jogo').textContent = modo === 'local' ? `${nomes[adv]}, chute uma letra!` : 'Sua vez: chute uma letra!'; if (!('ontouchstart' in window)) setTimeout(() => $('in-letra').focus(), 50); }
+    if (st.fase === 'fimRodada') fimRodada();
+    // o computador joga quando é a vez dele
+    if (modo === 'cpu') setTimeout(vezDoComputador, 700);
+  }
+
+  let mostrouFim = -1;
+  function fimRodada() {
+    if (mostrouFim === st.rodada) return; mostrouFim = st.rodada;
+    const adv = adivinha(st.rodada), acertou = st.revel.every((c) => c !== null);
+    $('msg-jogo').textContent = acertou ? `🎉 ${nomes[adv]} acertou a palavra!` : `😮 Acabaram as chances! A palavra era ${st.palavraFinal}.`;
+    if (acertou) JD.confete();
+    const ultimaDaPartida = (st.rodada % RODADAS) === RODADAS - 1;
+    setTimeout(() => {
+      if (ultimaDaPartida) {
+        const [a, b] = st.coracoes; const venc = a === b ? null : (a > b ? 0 : 1);
+        tela(venc === null ? '🤝 Empate!' : `🏆 ${nomes[venc]} venceu!`, `<p>${nomes[0]}: <b>${a} ❤️</b> · ${nomes[1]}: <b>${b} ❤️</b></p>`, [['🔁 Nova partida', proxima]]);
+        if (venc !== null && (modo !== 'online' || venc === eu)) { JD.som('vitoria'); JD.confete(); }
+      } else {
+        // quem vai escrever a próxima avança (no online, só ele envia)
+        const prox = escritor(st.rodada + 1);
+        if (modo === 'online' && prox !== eu) { $('msg-jogo').textContent += ` Agora é a vez de ${nomes[prox]} escrever.`; return; }
+        tela('✅ Fim da rodada', `<p>${$('msg-jogo').textContent}</p><p>${nomes[0]}: <b>${st.coracoes[0]} ❤️</b> · ${nomes[1]}: <b>${st.coracoes[1]} ❤️</b></p><p>Agora ${modo === 'cpu' && prox === 1 ? 'o computador escreve' : nomes[prox] + ' escreve'} a próxima palavra.</p>`, [['▶ Próxima rodada', proxima]]);
+      }
+    }, 1600);
+  }
+  function proxima() {
+    $('tela').classList.remove('ativa');
+    const prox = escritor(st.rodada + 1);
+    if (modo === 'online' && prox !== eu) { $('msg-jogo').textContent = `Esperando ${nomes[prox]} começar a próxima rodada…`; return; }
+    enviar({ t: 'proxima' });
+  }
+
+  // ---------- computador ----------
+  function vezDoComputador() {
+    if (modo !== 'cpu' || !st) return;
+    const esc = escritor(st.rodada);
+    if (st.fase === 'escrever' && esc === 1 && !segredo) {
+      const [p, d] = BANCO[Math.floor(Math.random() * BANCO.length)];
+      aplicar(1, esconderPalavra(p, d));
+    } else if (st.fase === 'chutar' && adivinha(st.rodada) === 1 && !st._pensando) {
+      st._pensando = true;
+      setTimeout(() => {
+        st._pensando = false;
+        const l = FREQ.find((x) => !st.tentadas.includes(x));
+        aplicar(1, { t: 'letra', l });
+        setTimeout(() => { const r = responder(l); aplicar(0, r); somDa(r); }, 400);
+      }, 700);
+    }
+  }
+
+  // ---------- telas e início ----------
+  function tela(t, html, botoes) {
+    $('tela-t').textContent = t; $('tela-p').innerHTML = html;
+    const ac = $('tela-acoes'); ac.innerHTML = '';
+    (botoes || []).forEach(([txt, fn, cls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jd-btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; ac.appendChild(b); });
+    $('tela').classList.add('ativa');
+  }
+  $('nome').value = JD.ler('forca:nome', '');
+  const codigoUrl = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  if (codigoUrl) {
+    $('modos-jogo').innerHTML = `<p>Você foi chamado para a sala <span class="codigo">${codigoUrl}</span>!</p><button type="button" class="jd-btn" id="b-entrar">▶ Entrar na partida</button>`;
+    $('b-entrar').onclick = () => entrarOnline(codigoUrl);
+  } else {
+    $('modos-jogo').querySelectorAll('button').forEach((b) => b.onclick = () => escolheModo(b.dataset.m));
+  }
+  function pegaNome() { const n = $('nome').value.trim(); if (!n) { $('msg-tela').textContent = 'Escreva seu nome 🙂'; $('nome').focus(); return null; } JD.gravar('forca:nome', n); return n; }
+
+  function escolheModo(m) {
+    const n = pegaNome(); if (!n) return;
+    if (m === 'local') {
+      tela('👫 Dois no mesmo aparelho', `<label><b>Nome do segundo jogador</b></label><input class="campo" id="nome2" maxlength="16" placeholder="Ex.: Caio" />`, [['▶ Começar', () => { const n2 = (document.getElementById('nome2').value || '').trim() || 'Jogador 2'; comecar('local', [n, n2]); }]]);
+      return;
+    }
+    if (m === 'cpu') { comecar('cpu', [n, '🤖 Computador']); return; }
+    criarOnline(n);
+  }
+  function comecar(m, ns) { modo = m; nomes = ns; st = novoEstado(); segredo = null; mostrouFim = -1; $('tela').classList.remove('ativa'); desenhar(); }
+
+  function criarOnline(n) {
+    modo = 'online'; partida = new JDOnline.Partida('forca');
+    $('msg-tela').textContent = 'Criando a sala…';
+    partida.criar(n).then((info) => {
+      eu = info.lado; history.replaceState(null, '', '?sala=' + info.codigo);
+      $('tela').classList.remove('ativa');
+      st = novoEstado(); nomes = [n, '…'];
+      $('v-espera').classList.remove('esconde');
+      $('msg-espera').innerHTML = `Sala <span class="codigo">${info.codigo}</span><br>Chame alguém para jogar com você!`;
+      $('convite').innerHTML = '<button type="button" class="jd-btn" id="b-conv">📲 Chamar pelo WhatsApp</button>';
+      $('b-conv').onclick = () => partida.compartilhar('🔤 Acerte a Palavra');
+      ouvir();
+    }).catch((e) => { $('msg-tela').textContent = e.message || 'Não consegui criar a sala.'; });
+  }
+  function entrarOnline(codigo) {
+    const n = pegaNome(); if (!n) return;
+    modo = 'online'; partida = new JDOnline.Partida('forca');
+    $('msg-tela').textContent = 'Entrando…';
+    partida.entrar(codigo, n).then((info) => {
+      eu = info.lado; $('tela').classList.remove('ativa'); st = novoEstado(); ouvir();
+    }).catch((e) => { $('msg-tela').textContent = e.status === 404 ? 'Essa sala não existe mais.' : e.status === 409 ? 'Essa sala já tem dois jogadores.' : (e.message || 'Não consegui entrar.'); });
+  }
+  let comecou = false;
+  function ouvir() {
+    partida.ouvir((estado, novas) => {
+      if (estado.perdida) { tela('Sala encerrada', '<p>Essa sala não existe mais. Crie uma nova partida!</p>', [['↺ Recomeçar', () => (location.href = location.pathname)]]); return; }
+      if (estado.nomes) nomes = estado.nomes.map((x, i) => x || (i ? 'Esperando…' : 'Jogador 1'));
+      novas.forEach((j) => { aplicar(j.lado, j.jogada); if (j.lado !== eu && j.jogada.t === 'res' && novas.length === 1) somDa(j.jogada); });
+      // se recarregou a página, recupera a palavra que eu tinha escrito nesta rodada
+      if (!segredo && partida.info) { try { const g = JSON.parse(sessionStorage.getItem('forca:seg:' + partida.info.codigo) || 'null'); if (g && g.rodada === st.rodada) segredo = g.p; } catch (_) {} }
+      // chegou um chute e eu sou quem escreveu: respondo
+      if (st.fase === 'resposta' && escritor(st.rodada) === eu && segredo && !respondendo) { respondendo = true; const r = responder(st.ultimaLetra); somDa(r); enviar(r).finally(() => (respondendo = false)); }
+      if (estado.jogadores === 2 && !comecou) { comecou = true; $('convite').innerHTML = ''; JD.som('vitoria'); }
+      if (estado.jogadores < 2) { $('v-espera').classList.remove('esconde'); $('v-escrever').classList.add('esconde'); return; }
+      if (estado.fim && estado.fim.startsWith('desistiu')) { tela('🚪 A partida acabou', '<p>O outro jogador saiu.</p>', [['↺ Nova partida', () => (location.href = location.pathname)]]); return; }
+      desenhar();
+    });
+  }
+  let respondendo = false;
+  addEventListener('pagehide', () => { /* a sala continua: recarregar volta para o mesmo lugar */ });
+  window.__forca = { get st() { return st; }, chutar, get segredo() { return segredo; } };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
