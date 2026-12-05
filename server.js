@@ -37,6 +37,8 @@ app.use(express.static(STATIC_DIR, {
 
 // Salas online dos jogos (dama e xadrez, cada um no seu aparelho)
 app.use("/api/salas", require("./salas-jogos"));
+// Batalha online da Cobrinha de Bala (vários colegas na mesma mesa, em tempo real)
+app.use("/api/cobrinha", require("./arena-cobrinha"));
 
 // =========================================================
 // VOZ NEURAL (ElevenLabs) — narração épica/aveludada
