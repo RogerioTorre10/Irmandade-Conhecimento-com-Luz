@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Batalha da Cobrinha de Bala • Doce Confusão</title>
+<meta name="description" content="Batalha online da Cobrinha de Bala: cada colega no seu celular, todos na mesma mesa de confeitos. Quem engolir mais colegas ganha! — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:620px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;align-items:center;font-weight:800;font-size:15px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 10px;margin:0 auto 8px}
+  .hud b{color:var(--rosa-dk)}
+  .hud .jd-btn{font-size:13px;padding:6px 12px}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);background:#173a5e;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 210px);object-fit:contain;margin:0 auto}
+  .rank{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.4);color:#fff;font-size:11px;line-height:1.4;border-radius:10px;padding:5px 8px;pointer-events:none;min-width:120px}
+  .rank b{color:#ffd54f}
+  .rank .eu{color:#7cf3e6;font-weight:800}
+  .aviso{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:rgba(59,31,13,.85);color:#fff;font-weight:800;font-size:18px;text-align:center;padding:12px 18px;border-radius:16px;display:none;max-width:85%}
+  .aviso.on{display:block}
+  .turbo{position:absolute;left:10px;bottom:10px;width:66px;height:66px;border-radius:50%;border:3px solid #fff;background:rgba(255,111,165,.75);color:#fff;font-size:26px;touch-action:none}
+  .turbo.on{background:#ff6fa5;box-shadow:0 0 0 6px rgba(255,111,165,.35)}
+  .rede{position:absolute;left:8px;top:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.35);border-radius:8px;padding:2px 6px}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .campo{width:100%;font:inherit;font-size:17px;padding:9px 12px;border-radius:14px;border:2px solid #e8d5bd;margin:4px 0}
+  .codigo{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--rosa-dk)}
+  .jd-caixa{max-height:92vh;overflow:auto}
+  .jd-caixa .inicio{text-align:left}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogo-cobrinha">⬅ Voltar</a>
+  <h1>Batalha da Cobrinha<small>Online com os colegas</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>Sala <b id="h-sala">—</b></span><span>🍬 <b id="h-tam">0</b></span><span>😋 Engoliu <b id="h-eng">0</b></span><button type="button" class="jd-btn" id="b-conv">📲 Chamar colegas</button></div>
+  <div class="palco" id="palco">
+    <canvas id="tela-jogo" width="600" height="600" aria-label="Mesa de confeitos"></canvas>
+    <div class="rank" id="rank"></div>
+    <div class="rede" id="rede">conectando…</div>
+    <div class="aviso" id="aviso"></div>
+    <button type="button" class="turbo" id="turbo" aria-label="Turbo">⚡</button>
+  </div>
+  <p class="dicas">Arraste o dedo para guiar a sua cobrinha. Se um colega trombar no seu corpo, você engole ele! Se você trombar, volta em 3 segundos e a brincadeira continua.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🐍 Batalha online</h2>
+    <div class="inicio" id="tela-p">
+      <p>Cada colega joga no próprio celular, todos na mesma mesa de confeitos. Quem engolir mais colegas fica no topo do placar!</p>
+    </div>
+    <label for="nome"><b>Seu nome</b></label>
+    <input class="campo" id="nome" maxlength="16" autocomplete="nickname" placeholder="Ex.: Bia" />
+    <p style="margin:8px 0 0"><b>Sua cobrinha</b></p>
+    <div class="escolha" id="escolha"></div>
+    <p id="erro" style="color:#c62828;font-weight:700;min-height:1.2em"></p>
+    <div class="jd-acoes" id="acoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor. Ideia da Isabella!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const API = '/api/cobrinha';
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, PASSO = 6;
+  let MUNDO = 1600;
+  const CORES = { brigadeirao: ['#4e2a12', '#ff6fa5', '#ffd54f'], docileidi: ['#e0a96d', '#ff9ec4'], pacocadu: ['#c8a165', '#8d6e63'], baladeiro: ['#b388ff', '#4fd1c5', '#ff6fa5'], chicletina: ['#ff6fa5', '#ffc1d9'], merengudo: ['#fff8e1', '#ffd54f'], pirulitando: ['#e53935', '#ffd54f', '#43a047', '#1e88e5'], batatadoze: ['#8e3b5e', '#7cb342'], mariamolem: ['#ffffff', '#d1c4e9'], marshimala: ['#ffffff', '#f8bbd0'], suspiriudo: ['#ffffff', '#c62828'], pipocuda: ['#ff8fb8', '#ffe082'], chocoholmes: ['#6d4c41', '#a1887f'], bombucado: ['#f9a825', '#fff3e0'], karolina: ['#d4a373', '#5c3317', '#f48fb1'], bombozuda: ['#c2185b', '#ffd54f'], bombalhado: ['#e0b56a', '#4e2a12'] };
+  const CONF = ['#ff6fa5', '#ffd54f', '#4fd1c5', '#b388ff', '#ffffff', '#ff8a65', '#81c784'];
+  const nomes = Object.fromEntries(JD.TURMA);
+  const imgs = {}; JD.TURMA.forEach(([id]) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  let sala = null, eu = null, outros = new Map(), comida = new Map(), fv = 0, comi = [], solta = [], morri = null, placar = [], alvo = { x: 1, y: 0 }, turbo = false, ultimo = 0, enviando = false, falhas = 0, voltaEm = 0, jogando = false;
+  let personagem = JD.ler('cobrinha:personagem', 'chicletina');
+  $('nome').value = JD.ler('cobrinha:nome', '');
+
+  // ---------- escolha ----------
+  const esc = $('escolha');
+  JD.TURMA.forEach(([id, nome]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome);
+    b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === personagem));
+    b.onclick = () => { personagem = id; esc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); };
+    esc.appendChild(b);
+  });
+
+  function post(url, corpo) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo || {}) })
+      .then((r) => r.json().then((j) => { if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), { status: r.status }); return j; }));
+  }
+  const guarda = (i) => { try { sessionStorage.setItem('cobrinha:sala:' + i.codigo, JSON.stringify(i)); } catch (_) {} };
+  const recupera = (c) => { try { return JSON.parse(sessionStorage.getItem('cobrinha:sala:' + c) || 'null'); } catch (_) { return null; } };
+
+  const codigoUrl = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  const acoes = $('acoes');
+  if (codigoUrl) {
+    $('tela-t').textContent = '🐍 Entrar na batalha';
+    $('tela-p').innerHTML = `<p>Você foi chamado para a sala <span class="codigo">${codigoUrl}</span>. Escolha seu nome e sua cobrinha!</p>`;
+    acoes.innerHTML = '<button type="button" class="jd-btn" id="b-entrar">▶ Entrar</button>';
+    $('b-entrar').onclick = () => conectar(codigoUrl);
+  } else {
+    acoes.innerHTML = '<button type="button" class="jd-btn" id="b-criar">✨ Criar batalha</button><button type="button" class="jd-btn claro" id="b-tenho">Tenho um código</button>';
+    $('b-criar').onclick = () => conectar(null);
+    $('b-tenho').onclick = () => {
+      const c = (prompt('Digite o código da sala (5 letras):') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      if (c) location.search = '?sala=' + c;
+    };
+  }
+
+  async function conectar(codigo) {
+    const nome = $('nome').value.trim();
+    if (!nome) { $('erro').textContent = 'Escreva seu nome 🙂'; $('nome').focus(); return; }
+    JD.gravar('cobrinha:nome', nome); JD.gravar('cobrinha:personagem', personagem);
+    $('erro').textContent = 'Conectando…';
+    try {
+      let info = codigo ? recupera(codigo) : null;
+      if (!info) info = codigo ? await post(API + '/' + codigo + '/entrar', { nome, id: personagem }) : await post(API, { nome, id: personagem });
+      guarda(info); sala = info; MUNDO = info.mundo || 1600;
+      if (!codigo) history.replaceState(null, '', '?sala=' + info.codigo);
+      $('h-sala').textContent = info.codigo;
+      $('tela').classList.remove('ativa'); $('erro').textContent = '';
+      jogando = true; eu = null; laco();
+      if (!codigo) setTimeout(() => aviso('Sala ' + info.codigo + ' criada! Toque em 📲 para chamar os colegas.', 3500), 400);
+    } catch (e) {
+      $('erro').textContent = e.status === 404 ? 'Essa sala não existe mais. Crie uma nova!' : (e.message || 'Não consegui conectar. Tente de novo.');
+      if (e.status === 404) { try { sessionStorage.removeItem('cobrinha:sala:' + codigo); } catch (_) {} }
+    }
+  }
+
+  // ---------- minha cobrinha ----------
+  function nascer() {
+    // nasce longe dos colegas
+    let x = 0, y = 0, melhor = -1;
+    for (let t = 0; t < 12; t++) {
+      const px = rnd(150, MUNDO - 150), py = rnd(150, MUNDO - 150);
+      let d = 1e9; for (const o of outros.values()) d = Math.min(d, Math.hypot(o.x - px, o.y - py));
+      if (d > melhor) { melhor = d; x = px; y = py; }
+    }
+    const ang = rnd(0, Math.PI * 2);
+    eu = { id: personagem, x, y, ang, alvoAng: ang, tam: 14, corpo: [], seg: [], inv: 2.5, vivo: true };
+    for (let i = 0; i < eu.tam; i++) eu.corpo.push({ x: x - Math.cos(ang) * i * PASSO, y: y - Math.sin(ang) * i * PASSO });
+    eu.seg = eu.corpo.slice();
+    alvo = { x: Math.cos(ang), y: Math.sin(ang) };
+    morri = null;
+  }
+  const raio = (t) => Math.min(24, 10 + Math.sqrt(t) * 0.9);
+
+  function mover(dt) {
+    if (!eu || !eu.vivo) return;
+    eu.alvoAng = Math.atan2(alvo.y, alvo.x);
+    const tb = turbo && eu.tam > 12; const v = (tb ? 5.2 : 2.7) * dt * 60;
+    let d = eu.alvoAng - eu.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    const mg = 0.11 * dt * 60; eu.ang += Math.max(-mg, Math.min(mg, d));
+    eu.x += Math.cos(eu.ang) * v; eu.y += Math.sin(eu.ang) * v;
+    if (eu.x < 15 || eu.x > MUNDO - 15 || eu.y < 15 || eu.y > MUNDO - 15) { eu.x = Math.max(15, Math.min(MUNDO - 15, eu.x)); eu.y = Math.max(15, Math.min(MUNDO - 15, eu.y)); eu.ang += Math.PI * 0.6; }
+    eu.corpo.unshift({ x: eu.x, y: eu.y });
+    let ac = 0; const pts = [eu.corpo[0]];
+    for (let i = 1; i < eu.corpo.length && pts.length < eu.tam; i++) { const a = eu.corpo[i - 1], b = eu.corpo[i]; ac += Math.hypot(a.x - b.x, a.y - b.y); if (ac >= PASSO) { pts.push(b); ac = 0; } }
+    eu.corpo = eu.corpo.slice(0, Math.max(eu.tam * 3, 40)); eu.seg = pts;
+    if (tb) { eu.gasto = (eu.gasto || 0) + dt * 6; if (eu.gasto > 1) { eu.gasto = 0; eu.tam--; const r = eu.seg[eu.seg.length - 1]; solta.push([Math.round(r.x), Math.round(r.y)]); } }
+    if (eu.inv > 0) eu.inv -= dt;
+  }
+
+  function colisoes() {
+    if (!eu || !eu.vivo) return;
+    const r = raio(eu.tam) + 6;
+    for (const [id, f] of comida) {
+      if (Math.abs(f[1] - eu.x) < r && Math.abs(f[2] - eu.y) < r && Math.hypot(f[1] - eu.x, f[2] - eu.y) < r) { eu.tam += f[3]; comida.delete(id); comi.push(id); JD.som('come'); }
+    }
+    if (eu.inv > 0) return;
+    const rc = raio(eu.tam) * 0.7;
+    for (const o of outros.values()) {
+      if (o.nv) continue;   // quem acabou de nascer não derruba ninguém
+      const ro = raio(o.t);
+      const seg = o.s || [];
+      for (let i = 1; i < seg.length; i++) {
+        const p = seg[i];
+        if (Math.abs(p[0] - eu.x) < rc + ro && Math.abs(p[1] - eu.y) < rc + ro && Math.hypot(p[0] - eu.x, p[1] - eu.y) < rc + ro * 0.8) { morrer(o); return; }
+      }
+    }
+  }
+  function morrer(o) {
+    eu.vivo = false; morri = { por: o.p }; JD.som('erro');
+    if (navigator.vibrate) try { navigator.vibrate(150); } catch (_) {}
+    voltaEm = 3;
+    aviso(`💥 Você trombou na cobrinha de ${o.n}!`, 2900);
+  }
+
+  // ---------- rede ----------
+  async function laco() {
+    if (!jogando) return;
+    if (!enviando) {
+      enviando = true;
+      const corpo = { token: sala.token, fv, id: personagem };
+      if (morri) corpo.morri = morri;
+      else if (eu && eu.vivo) {
+        const s = []; for (let i = 0; i < eu.seg.length; i += 2) s.push([Math.round(eu.seg[i].x), Math.round(eu.seg[i].y)]);
+        corpo.c = { x: eu.x, y: eu.y, a: eu.ang, t: eu.tam, s: s.slice(0, 90), tb: turbo ? 1 : 0, nv: eu.inv > 0 ? 1 : 0 };
+      }
+      if (comi.length) corpo.comi = comi.splice(0, 40);
+      if (solta.length) corpo.solta = solta.splice(0, 10);
+      const enviouMorte = !!morri;
+      try {
+        const r = await post(API + '/' + sala.codigo + '/vez', corpo);
+        if (enviouMorte) morri = null;
+        falhas = 0; $('rede').textContent = '🟢 online · ' + (r.placar ? r.placar.length : 1) + ' na sala';
+        receber(r);
+      } catch (e) {
+        falhas++; $('rede').textContent = '🟠 reconectando…';
+        if (e.status === 404 || e.status === 403) { jogando = false; aviso('A sala fechou. Crie uma nova batalha!', 99999); try { sessionStorage.removeItem('cobrinha:sala:' + sala.codigo); } catch (_) {} }
+      }
+      enviando = false;
+    }
+    setTimeout(laco, falhas ? Math.min(3000, 500 * falhas) : 110);
+  }
+  function receber(r) {
+    const agora = performance.now();
+    const vistos = new Set();
+    (r.cobras || []).forEach((c) => {
+      vistos.add(c.p);
+      const o = outros.get(c.p);
+      if (o) { o.x0 = o.x; o.y0 = o.y; Object.assign(o, c); o.t0 = agora; }
+      else outros.set(c.p, Object.assign({ x0: c.x, y0: c.y, t0: agora }, c));
+    });
+    for (const k of [...outros.keys()]) if (!vistos.has(k)) outros.delete(k);
+    if (r.comida) {
+      if (r.comida.tudo) { comida = new Map(); r.comida.tudo.forEach((f) => comida.set(f[0], f)); }
+      if (r.comida.ev) r.comida.ev.forEach((e) => { if (e.a) comida.set(e.a[0], e.a); else if (e.d) comida.delete(e.d); });
+      comi.forEach((id) => comida.delete(id));
+    }
+    fv = r.fv || fv;
+    const antes = placar.find((p) => p.p === sala.pid);
+    placar = r.placar || [];
+    const meu = placar.find((p) => p.p === sala.pid);
+    if (antes && meu && meu.e > antes.e) { JD.som('vitoria'); aviso('😋 Você engoliu um colega!', 1500); }
+    $('h-eng').textContent = meu ? meu.e : 0;
+    rank();
+    if (!eu && jogando) nascer();   // só nasce depois de saber onde estão os colegas
+  }
+  function rank() {
+    $('rank').innerHTML = '<b>Placar 😋</b><br>' + placar.slice(0, 8).map((c, i) => `<span class="${c.p === sala.pid ? 'eu' : ''}">${i + 1}. ${c.p === sala.pid ? 'Você' : c.n} · ${c.e} 😋 · ${c.t}</span>`).join('<br>');
+  }
+
+  // ---------- desenho ----------
+  function rosto(id, x, y, r) {
+    const im = imgs[id]; cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.closePath(); cx.fillStyle = '#fff'; cx.fill(); cx.clip();
+    if (im && im.complete && im.naturalWidth) { const lado = im.naturalWidth / 2.6, sy = (im.naturalHeight - lado) * 0.17; cx.drawImage(im, (im.naturalWidth - lado) / 2, sy, lado, lado, x - r, y - r, r * 2, r * 2); }
+    cx.restore(); cx.lineWidth = 2.5; cx.strokeStyle = '#fff'; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.stroke();
+  }
+  function cobra(id, pts, hx, hy, tam, ox, oy, nome, piscando) {
+    const r = raio(tam), cores = CORES[id] || ['#ff6fa5', '#fff'];
+    if (piscando) cx.globalAlpha = 0.5;
+    for (let i = pts.length - 1; i >= 1; i--) { const x = pts[i][0] + ox, y = pts[i][1] + oy; if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue; cx.fillStyle = cores[Math.floor(i / 2) % cores.length]; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.lineWidth = 1.5; cx.stroke(); }
+    rosto(id, hx + ox, hy + oy, r * 1.25);
+    if (nome) { cx.fillStyle = 'rgba(255,255,255,.92)'; cx.font = 'bold 13px sans-serif'; cx.textAlign = 'center'; cx.fillText(nome, hx + ox, hy + oy - r * 1.25 - 6); }
+    cx.globalAlpha = 1;
+  }
+  function desenhar(t) {
+    const camX = eu ? eu.x : MUNDO / 2, camY = eu ? eu.y : MUNDO / 2, ox = W / 2 - camX, oy = H / 2 - camY;
+    cx.fillStyle = '#0f2a45'; cx.fillRect(0, 0, W, H);
+    const q = 60, sx = Math.floor(-ox / q) * q, sy = Math.floor(-oy / q) * q;
+    for (let x = sx; x < -ox + W + q; x += q) for (let y = sy; y < -oy + H + q; y += q) { if (x < 0 || y < 0 || x >= MUNDO || y >= MUNDO) continue; cx.fillStyle = ((x / q + y / q) % 2) ? '#1e4a74' : '#1a426a'; cx.fillRect(x + ox, y + oy, q, q); }
+    cx.strokeStyle = '#ff6fa5'; cx.lineWidth = 6; cx.strokeRect(ox, oy, MUNDO, MUNDO);
+    for (const f of comida.values()) { const x = f[1] + ox, y = f[2] + oy; if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue; cx.fillStyle = CONF[f[4] % CONF.length]; cx.beginPath(); cx.ellipse(x, y, f[3] > 1 ? 7 : 5, f[3] > 1 ? 4.5 : 3, (f[0] % 3), 0, 7); cx.fill(); }
+    // colegas: a cabeça desliza entre uma atualização e outra
+    const agora = performance.now();
+    for (const o of outros.values()) {
+      const k = Math.min(1, (agora - o.t0) / 120); const hx = o.x0 + (o.x - o.x0) * k, hy = o.y0 + (o.y - o.y0) * k;
+      const pts = [[hx, hy]].concat((o.s || []).slice(1));
+      cobra(o.i, pts, hx, hy, o.t, ox, oy, o.n, o.nv && Math.floor(t / 120) % 2);
+    }
+    if (eu && eu.vivo) cobra(eu.id, eu.seg.map((p) => [p.x, p.y]), eu.x, eu.y, eu.tam, ox, oy, null, eu.inv > 0 && Math.floor(t / 120) % 2);
+    // mini mapa
+    cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(W - 86, H - 86, 78, 78);
+    for (const o of outros.values()) { cx.fillStyle = '#ffb3cf'; cx.fillRect(W - 86 + (o.x / MUNDO) * 78 - 1.5, H - 86 + (o.y / MUNDO) * 78 - 1.5, 3, 3); }
+    if (eu && eu.vivo) { cx.fillStyle = '#7cf3e6'; cx.fillRect(W - 86 + (eu.x / MUNDO) * 78 - 2.5, H - 86 + (eu.y / MUNDO) * 78 - 2.5, 5, 5); }
+  }
+
+  let avisoT = 0;
+  function aviso(txt, ms) { const a = $('aviso'); a.textContent = txt; a.classList.add('on'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('on'), ms); }
+
+  function passo(t) {
+    const dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+    if (jogando) {
+      mover(dt); colisoes();
+      if (eu && !eu.vivo) { voltaEm -= dt; if (voltaEm <= 0 && !morri) { nascer(); aviso('🐍 De volta à mesa!', 1200); } }
+      $('h-tam').textContent = eu && eu.vivo ? eu.tam : 0;
+    }
+    desenhar(t);
+    requestAnimationFrame(passo);
+  }
+
+  // ---------- controles ----------
+  const palco = $('palco');
+  function aponta(e) { const r = cv.getBoundingClientRect(); const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; if (Math.hypot(x, y) > 8) alvo = { x, y }; }
+  palco.addEventListener('pointermove', aponta);
+  palco.addEventListener('pointerdown', (e) => { if (e.target.id !== 'turbo') aponta(e); });
+  const bt = $('turbo'); const liga = (v) => { turbo = v; bt.classList.toggle('on', v); };
+  bt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); liga(true); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => bt.addEventListener(ev, () => liga(false)));
+  addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.key === ' ') { e.preventDefault(); liga(true); }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (d) { e.preventDefault(); alvo = { x: d[0], y: d[1] }; }
+  });
+  addEventListener('keyup', (e) => { if (e.key === ' ') liga(false); });
+  $('b-conv').onclick = () => {
+    if (!sala) return;
+    const link = location.origin + location.pathname + '?sala=' + sala.codigo;
+    const texto = '🐍 Batalha da Cobrinha de Bala! Entra na minha sala: ' + sala.codigo;
+    if (navigator.share) navigator.share({ title: 'Batalha da Cobrinha', text: texto, url: link }).catch(() => {});
+    else window.open('https://wa.me/?text=' + encodeURIComponent(texto + '\n' + link), '_blank', 'noopener');
+  };
+  addEventListener('pagehide', () => { if (sala && navigator.sendBeacon) { /* a vaga fica guardada: quem recarrega volta para a mesma cobrinha */ } });
+  requestAnimationFrame(passo);
+  window.__arena = { get eu() { return eu; }, get outros() { return outros; }, get placar() { return placar; }, get comida() { return comida; }, get sala() { return sala; }, set alvo(v) { alvo = v; } };
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
