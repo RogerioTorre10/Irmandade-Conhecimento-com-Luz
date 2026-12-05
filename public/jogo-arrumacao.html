@@ -167,7 +167,7 @@
     const nItens = Math.min(5 + 3 * (fase - 1), 30);
     const nPers = Math.min(1 + Math.floor(fase / 2), 8);
     const nObjs = nItens - nPers;
-    const iscas = Math.min(fase - 1, 8); // lugares a mais, que ninguém ocupa
+    const iscas = 0; // sem lugares vazios de enfeite: todo lugar que aparece precisa ser preenchido (pedido do Rogério)
     const turma = embaralha(JD.TURMA.slice()).slice(0, nPers);
     const objs = embaralha(ITENS.slice());
     const usados = objs.slice(0, nObjs), extras = objs.slice(nObjs, nObjs + iscas);
