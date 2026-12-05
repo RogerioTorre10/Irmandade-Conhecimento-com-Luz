@@ -92,6 +92,7 @@
     <button type="button" class="btn rosa" id="gravar">🎙️ Gravar minha voz</button>
     <button type="button" class="btn sec" id="ouvir" disabled>🔊 Ouvir minha apresentação</button>
   </div>
+  <div id="clipe" style="margin-top:14px;text-align:center"></div>
   <p class="grava" id="gravaInfo">Use fone de ouvido para gravar: assim só a sua voz entra no microfone.</p>
 </main>
 <footer>Músicas e letras © Rogério A S Torres · Irmandade Conhecimento com Luz. Todos os direitos reservados.</footer>
@@ -125,6 +126,12 @@
     para(); atual = musicas[i];
     document.querySelectorAll('.musica').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
     $('tituloM').textContent = `${atual.titulo} · ${atual.autor}`;
+    const cl = $('clipe'); cl.innerHTML = '';
+    if (atual.youtube && window.RedesIrmandade) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sec'; b.textContent = '📺 Ver o clipe de “' + atual.titulo + '”';
+      b.onclick = () => { para(); cl.innerHTML = ''; cl.appendChild(window.RedesIrmandade.video(atual.youtube, atual.titulo, false)); cl.querySelector('.rd-video').click(); };
+      cl.appendChild(b);
+    }
     const base = `/assets/karaoke/${atual.id}/`;
     instr.src = base + 'instrumental.mp3'; voz.src = base + 'voz.mp3';
     partes = []; $('ouvir').disabled = true;
@@ -226,6 +233,7 @@
   });
 })();
 </script>
+<script src="/assets/js/redes.js"></script>
 <script src="/assets/js/visitas.js"></script>
 </body>
 </html>

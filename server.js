@@ -37,6 +37,32 @@ app.use(express.static(STATIC_DIR, {
 
 // Salas online dos jogos (dama e xadrez, cada um no seu aparelho)
 app.use("/api/salas", require("./salas-jogos"));
+// Vídeos do canal do YouTube (para a página de novelas tocar com o player do YouTube).
+// Lê o feed público do canal e guarda por 30 minutos: capítulo novo aparece sozinho no site.
+const CANAL_YT = "UCUSJtFGwdKT8K-MWcCEXXSQ";
+let cacheYT = { t: 0, videos: [] };
+app.get("/api/youtube", async (req, res) => {
+  try {
+    if (Date.now() - cacheYT.t > 30 * 60 * 1000) {
+      const r = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + CANAL_YT);
+      if (r.ok) {
+        const xml = await r.text();
+        const desfaz = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+        const videos = [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => {
+          const e = m[1];
+          const id = (e.match(/<yt:videoId>([^<]+)<\/yt:videoId>/) || [])[1];
+          const titulo = desfaz((e.match(/<title>([^<]*)<\/title>/) || [])[1] || "");
+          const data = ((e.match(/<published>([^<]+)<\/published>/) || [])[1] || "").slice(0, 10);
+          return id && /^[\w-]{11}$/.test(id) ? { id, titulo, data } : null;
+        }).filter(Boolean);
+        if (videos.length) cacheYT = { t: Date.now(), videos };
+      }
+    }
+  } catch (_) { /* sem internet agora: usa o que já tinha */ }
+  res.set("Cache-Control", "public, max-age=300");
+  res.json({ videos: cacheYT.videos });
+});
+
 // Batalha online da Cobrinha de Bala (vários colegas na mesma mesa, em tempo real)
 app.use("/api/cobrinha", require("./arena-cobrinha"));
 
