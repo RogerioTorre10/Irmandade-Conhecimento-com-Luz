@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Novelas e clipes • Irmandade Conhecimento com Luz</title>
+<meta name="description" content="Assista aos capítulos das novelas Doce Confusão e O Rosto do Morto e aos clipes das músicas de Rogério A S Torres. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:980px}
+  .bloco{background:rgba(255,248,236,.95);border:3px solid var(--choco);border-radius:24px;padding:14px 14px 18px;margin:0 0 18px;box-shadow:0 6px 0 rgba(92,51,23,.25)}
+  .bloco h2{margin:2px 0 4px;color:var(--rosa-dk);font-size:24px}
+  .bloco > p{margin:0 0 10px}
+  .grade{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .grade.h{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .item p{margin:6px 2px 0;font-weight:700;font-size:14px;line-height:1.25}
+  .item small{display:block;font-weight:400;opacity:.75;font-size:12px}
+  .item .rd-video{margin:0;max-width:none}
+  .vazio{opacity:.75;font-style:italic}
+  .topo-siga{text-align:center}
+</style>
+</head>
+<body data-sem-faixa>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/portal.html">⬅ Portal</a>
+  <h1>Novelas e clipes<small>Irmandade Conhecimento com Luz</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <section class="bloco topo-siga">
+    <p><b>Capítulo novo toda semana!</b> Aperte o ▶ para assistir aqui mesmo, e siga a Irmandade para ser avisado dos próximos.</p>
+    <div id="siga"></div>
+  </section>
+  <section class="bloco" id="doce"><h2>🍬 Doce Confusão</h2><p>Só cabem 5 doces na bandeja da festa da Lulu… e ninguém quer ficar de fora!</p><div class="grade"></div></section>
+  <section class="bloco" id="rosto"><h2>🕯️ O Rosto do Morto</h2><p>Ciúme, segredos e um rosto que volta do passado.</p><div class="grade"></div></section>
+  <section class="bloco" id="clipes"><h2>🎵 Clipes e músicas</h2><p>Músicas de Rogério A S Torres. Quer cantar junto? Tem várias no <a href="/karaoke">Karaokê</a>!</p><div class="grade h"></div></section>
+</main>
+<footer class="jd-rodape">Novelas, músicas e personagens © Rogério A S Torres · Irmandade Conhecimento com Luz. Os vídeos tocam pelo YouTube.</footer>
+
+<script src="/assets/js/redes.js"></script>
+<script>
+(() => {
+  'use strict';
+  const R = window.RedesIrmandade;
+  document.getElementById('siga').appendChild(R.botoes(false));
+  const num = (t) => { const m = t.match(/cap[ií]tulo\s*(\d+)/i); return m ? Number(m[1]) : 999; };
+  const limpa = (t) => t.replace(/\s*#shorts/ig, '').replace(/^(Doce Confusão|O Rosto do Morto)\s*[—-]\s*/i, '');
+  function item(v, vertical) {
+    const d = document.createElement('div'); d.className = 'item';
+    d.appendChild(R.video(v.id, v.titulo, vertical));
+    const p = document.createElement('p'); p.textContent = limpa(v.titulo);
+    const s = document.createElement('small'); s.textContent = v.data ? v.data.split('-').reverse().join('/') : ''; p.appendChild(s);
+    d.appendChild(p); return d;
+  }
+  R.videos().then((vs) => {
+    const doce = vs.filter((v) => /^doce confus[aã]o\s*[—-]\s*cap/i.test(v.titulo)).sort((a, b) => num(a.titulo) - num(b.titulo));
+    const rosto = vs.filter((v) => /^o rosto do morto/i.test(v.titulo)).sort((a, b) => num(a.titulo) - num(b.titulo));
+    const resto = vs.filter((v) => !doce.includes(v) && !rosto.includes(v) && !/jornada|youtube$/i.test(v.titulo));
+    [['doce', doce, true], ['rosto', rosto, true], ['clipes', resto, false]].forEach(([id, lista, vert]) => {
+      const g = document.querySelector('#' + id + ' .grade');
+      if (!lista.length) { g.innerHTML = '<p class="vazio">Em breve!</p>'; return; }
+      lista.forEach((v) => g.appendChild(item(v, vert && /#shorts|cap[ií]tulo/i.test(v.titulo))));
+    });
+  });
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
