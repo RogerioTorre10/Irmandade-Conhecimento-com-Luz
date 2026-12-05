@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sequência Doce • Doce Confusão</title>
+<meta name="description" content="As luzes da turma da Doce Confusão acendem numa sequência: repita igualzinho! Verde, amarelo, vermelho e azul. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:520px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:17px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:7px 12px;margin:0 auto 10px}
+  .hud b{color:var(--rosa-dk)}
+  .disco{position:relative;width:min(92vw,440px);aspect-ratio:1;margin:0 auto;border-radius:50%;background:var(--choco);padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;box-shadow:0 10px 0 rgba(59,31,13,.4)}
+  .botao{position:relative;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;filter:brightness(.55) saturate(.8);transition:filter .08s,transform .08s;touch-action:manipulation}
+  .botao:nth-child(1){border-radius:100% 0 0 0;background:#2e7d32}
+  .botao:nth-child(2){border-radius:0 100% 0 0;background:#f9a825}
+  .botao:nth-child(3){border-radius:0 0 0 100%;background:#c62828}
+  .botao:nth-child(4){border-radius:0 0 100% 0;background:#1565c0}
+  .botao.aceso{filter:brightness(1.35) saturate(1.2);transform:scale(1.03);box-shadow:0 0 30px 6px rgba(255,255,255,.7)}
+  .botao .rosto{width:44%;aspect-ratio:1;border-radius:50%;background-size:260%;background-position:50% 17%;border:3px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.35)}
+  .botao:nth-child(1) .rosto{margin:22% 0 0 22%}
+  .botao:nth-child(2) .rosto{margin:22% 22% 0 0}
+  .botao:nth-child(3) .rosto{margin:0 0 22% 22%}
+  .botao:nth-child(4) .rosto{margin:0 22% 22% 0}
+  .centro{position:absolute;left:50%;top:50%;width:36%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--creme);border:6px solid var(--choco);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;color:var(--choco);font-size:clamp(13px,3.6vw,17px);line-height:1.15;padding:6px;z-index:2}
+  .centro b{font-size:2em;color:var(--rosa-dk);line-height:1}
+  .disco.travado .botao{cursor:default}
+  .disco.alarme{animation:treme .4s}
+  @keyframes treme{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  .modos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .modos .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .aviso{min-height:26px;text-align:center;font-weight:800;margin:14px 0 0;font-size:17px}
+  .inicio-caixa{text-align:left}
+  .inicio-caixa li{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Sequência Doce<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>⭐ <b id="pontos">0</b></span><span>Recorde <b id="recorde">0</b></span><span id="vidas"></span></div>
+  <div class="disco travado" id="disco">
+    <button type="button" class="botao" data-c="0" aria-label="Verde"></button>
+    <button type="button" class="botao" data-c="1" aria-label="Amarelo"></button>
+    <button type="button" class="botao" data-c="2" aria-label="Vermelho"></button>
+    <button type="button" class="botao" data-c="3" aria-label="Azul"></button>
+    <div class="centro" id="centro">Sequência<b id="tam">0</b></div>
+  </div>
+  <p class="aviso" id="aviso" aria-live="polite"></p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🎵 Sequência Doce</h2>
+    <div id="tela-p" class="inicio-caixa">
+      <p>Cada cor tem um doce da turma e um som:</p>
+      <ul>
+        <li>🟢 <b>Verde</b> – Batatadoze · 🟡 <b>Amarelo</b> – Docileidi</li>
+        <li>🔴 <b>Vermelho</b> – Brigadeirão · 🔵 <b>Azul</b> – Marshimala</li>
+        <li>👀 Olhe as luzes acenderem e depois <b>toque na mesma ordem</b>.</li>
+        <li>➕ A cada acerto a sequência ganha mais uma luz.</li>
+        <li>💔 Errou: perde um ❤️ e a sequência é mostrada de novo.</li>
+      </ul>
+    </div>
+    <div class="modos" id="modos">
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️</button>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Começar</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor. Ideia de uma amiga da Júlia no hospital!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const CORES = [['batatadoze', 329.63], ['docileidi', 277.18], ['brigadeirao', 220], ['marshimala', 164.81]];
+  // vidas por modo: fácil 3, médio 5, difícil 10 — no difícil as luzes piscam bem mais rápido
+  const MODOS = { facil: { vidas: 3, luz: 650, pausa: 250 }, medio: { vidas: 5, luz: 450, pausa: 170 }, dificil: { vidas: 10, luz: 280, pausa: 110 } };
+  const botoes = [...document.querySelectorAll('.botao')];
+  botoes.forEach((b, i) => { b.innerHTML = `<span class="rosto" style="background-image:url(${JD.img(CORES[i][0])})"></span>`; });
+  let modo = 'facil', seq = [], pos = 0, vidas = 3, pontos = 0, vez = false, jogando = false;
+  let ac = null;
+  function tom(i, dur) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'triangle'; o.frequency.value = CORES[i][1];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / 1000);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur / 1000 + 0.05);
+    } catch (_) {}
+  }
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  function recorde() { return JD.ler('sequencia:recorde:' + modo, 0); }
+  function hud() {
+    $('pontos').textContent = pontos; $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas));
+    $('tam').textContent = seq.length; $('recorde').textContent = recorde();
+  }
+  async function acender(i, ms) { botoes[i].classList.add('aceso'); tom(i, ms); await espera(ms); botoes[i].classList.remove('aceso'); }
+  async function mostrar() {
+    vez = false; $('disco').classList.add('travado'); $('aviso').textContent = '👀 Preste atenção…';
+    const m = MODOS[modo], acel = Math.max(0.6, 1 - seq.length * 0.02);
+    await espera(650);
+    for (const c of seq) { if (!jogando) return; await acender(c, m.luz * acel); await espera(m.pausa * acel); }
+    pos = 0; vez = true; $('disco').classList.remove('travado'); $('aviso').textContent = '👉 Sua vez! Repita a sequência.';
+  }
+  async function novaRodada() { seq.push(Math.floor(Math.random() * 4)); hud(); await mostrar(); }
+  botoes.forEach((b, i) => b.addEventListener('pointerdown', async (e) => {
+    e.preventDefault();
+    if (!vez || !jogando) return;
+    acender(i, 220);
+    if (seq[pos] === i) {
+      pos++;
+      if (pos === seq.length) {
+        vez = false; pontos += seq.length * 10;
+        if (seq.length > 0 && seq.length % 5 === 0) { JD.som('vitoria'); $('aviso').textContent = `🎉 Sequência de ${seq.length}! Mandou bem!`; }
+        else $('aviso').textContent = '✅ Isso!';
+        hud(); await espera(500); novaRodada();
+      }
+    } else {
+      vez = false; vidas--; hud(); JD.som('erro');
+      $('disco').classList.remove('alarme'); void $('disco').offsetWidth; $('disco').classList.add('alarme');
+      if (navigator.vibrate) try { navigator.vibrate(150); } catch (_) {}
+      if (vidas <= 0) return fim();
+      $('aviso').textContent = '💔 Errou! Olhe de novo…'; await espera(700); mostrar();
+    }
+  }));
+  function fim() {
+    jogando = false; JD.som('derrota');
+    const feito = seq.length - 1, rec = recorde(), novo = pontos > rec;
+    if (novo) JD.gravar('sequencia:recorde:' + modo, pontos);
+    hud();
+    $('tela-t').textContent = '💔 Acabaram as vidas!';
+    $('tela-p').innerHTML = `<p>Você acertou sequências de até <b>${Math.max(0, feito)}</b> luzes e fez <b>${pontos}</b> ⭐.</p><p>${novo ? '🏆 Novo recorde!' : 'Recorde neste modo: <b>' + rec + '</b> ⭐'}</p>`;
+    $('tela-ok').textContent = '↺ Jogar de novo';
+    $('tela').classList.add('ativa');
+  }
+  function comecar() {
+    seq = []; pos = 0; pontos = 0; vidas = MODOS[modo].vidas; jogando = true; hud();
+    $('tela').classList.remove('ativa'); novaRodada();
+  }
+  $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); hud();
+  });
+  $('tela-ok').onclick = comecar;
+  hud();
+  window.__seq = { get seq() { return seq.slice(); }, get vez() { return vez; }, get vidas() { return vidas; }, get pontos() { return pontos; }, get jogando() { return jogando; } };
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

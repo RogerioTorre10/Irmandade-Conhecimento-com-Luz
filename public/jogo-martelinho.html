@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Martelinho da Doceria • Doce Confusão</title>
+<meta name="description" content="A turma da Doce Confusão aparece nos buraquinhos da doceria: acerte com o martelinho de espuma antes que eles se escondam! — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:560px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:17px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:7px 12px;margin:0 auto 10px}
+  .hud b{color:var(--rosa-dk)}
+  .campo{position:relative;border-radius:24px;padding:16px 12px;background:linear-gradient(180deg,#a5d6a7,#81c784);border:4px solid var(--choco);box-shadow:0 8px 0 rgba(92,51,23,.3);display:grid;grid-template-columns:repeat(3,1fr);gap:12px;cursor:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><text y='32' font-size='32'>🔨</text></svg>") 8 30,pointer;touch-action:manipulation;user-select:none}
+  .campo.alarme{animation:pisca .5s}
+  @keyframes pisca{50%{background:linear-gradient(180deg,#ef9a9a,#e57373)}}
+  .buraco{position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#3b1f0d 0 52%,#5c3317 53% 62%,transparent 63%);}
+  .buraco::after{content:"";position:absolute;left:8%;right:8%;bottom:6%;height:26%;border-radius:50%;background:#6d4c41;box-shadow:inset 0 4px 0 #8d6e63;z-index:3}
+  .cabeca{position:absolute;left:14%;width:72%;aspect-ratio:1;bottom:-80%;border-radius:50%;background-size:260%;background-position:50% 17%;border:3px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.35);transition:bottom .16s ease-out;z-index:2;pointer-events:none}
+  .buraco.sobe .cabeca{bottom:16%}
+  .buraco.pega .cabeca{animation:amassa .3s forwards}
+  @keyframes amassa{0%{transform:scale(1,1)}40%{transform:scale(1.25,.6)}100%{transform:scale(1.1,.7) translateY(60%);opacity:.4}}
+  .estrelas{position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:center;font-size:20px;z-index:4;pointer-events:none;animation:sobeE .6s forwards}
+  @keyframes sobeE{to{transform:translateY(-14px);opacity:0}}
+  .martelo{position:fixed;font-size:42px;pointer-events:none;z-index:40;transform-origin:80% 80%;animation:bate .25s forwards}
+  @keyframes bate{0%{transform:rotate(-40deg)}50%{transform:rotate(20deg)}100%{transform:rotate(0);opacity:0}}
+  .modos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .modos .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .inicio-caixa{text-align:left}
+  .inicio-caixa li{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Martelinho da Doceria<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>⭐ <b id="pontos">0</b></span><span>Nível <b id="nivel">1</b></span><span id="vidas"></span></div>
+  <section class="campo" id="campo" aria-label="Buraquinhos da doceria"></section>
+  <p class="dicas">Toque na cabeça que aparecer antes que ela se esconda! Se ela voltar para dentro sem levar o martelinho, você perde um ❤️.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🔨 Martelinho da Doceria</h2>
+    <div id="tela-p" class="inicio-caixa">
+      <p>A turma da Doce Confusão está brincando de esconde-esconde nos buraquinhos da doceria!</p>
+      <ul>
+        <li>👀 Fique de olho: as cabeças aparecem e somem rapidinho.</li>
+        <li>🔨 Toque nelas com o <b>martelinho de espuma</b> (não machuca!) para ganhar ⭐.</li>
+        <li>💔 Se a cabeça voltar para dentro sem levar a martelada, você perde um ❤️.</li>
+        <li>⚡ Quanto mais pontos, mais rápido fica!</li>
+      </ul>
+    </div>
+    <div class="modos" id="modos">
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️</button>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Começar</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor. Ideia de uma amiga da Júlia no hospital!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  // vidas por modo, como pedido: fácil 3, médio 5, difícil 10 (o difícil é mais rápido)
+  const MODOS = { facil: { vidas: 3, tempo: 1500, intervalo: 1100, max: 1 }, medio: { vidas: 5, tempo: 1100, intervalo: 850, max: 2 }, dificil: { vidas: 10, tempo: 800, intervalo: 600, max: 3 } };
+  let modo = 'facil', pontos = 0, vidas = 3, vivo = false, loop = null, nivel = 1;
+  const buracos = [];
+  const campo = $('campo');
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement('div'); b.className = 'buraco';
+    b.innerHTML = '<div class="cabeca"></div>';
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); bater(b, e); });
+    campo.appendChild(b); buracos.push(b);
+  }
+  function hud() { $('pontos').textContent = pontos; $('nivel').textContent = nivel; $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas)); }
+  function velocidade() { const m = MODOS[modo]; const f = Math.max(0.45, 1 - (nivel - 1) * 0.07); return { tempo: m.tempo * f, intervalo: m.intervalo * f }; }
+  function aparecer() {
+    if (!vivo) return;
+    const m = MODOS[modo], abertos = buracos.filter((b) => b.classList.contains('sobe')).length;
+    const livres = buracos.filter((b) => !b.classList.contains('sobe') && !b.classList.contains('pega'));
+    if (abertos < m.max + Math.floor(nivel / 4) && livres.length) {
+      const b = livres[Math.floor(Math.random() * livres.length)];
+      const [id] = JD.TURMA[Math.floor(Math.random() * JD.TURMA.length)];
+      b.querySelector('.cabeca').style.backgroundImage = `url(${JD.img(id)})`;
+      b.classList.add('sobe'); b.dataset.batido = '';
+      const v = velocidade();
+      b._t = setTimeout(() => {
+        if (!b.classList.contains('sobe')) return;
+        b.classList.remove('sobe');
+        if (!b.dataset.batido && vivo) perdeu();
+      }, v.tempo);
+    }
+    loop = setTimeout(aparecer, velocidade().intervalo * (0.6 + Math.random() * 0.8));
+  }
+  function bater(b, e) {
+    if (!vivo) return;
+    const m = document.createElement('div'); m.className = 'martelo'; m.textContent = '🔨';
+    m.style.left = (e.clientX - 30) + 'px'; m.style.top = (e.clientY - 40) + 'px';
+    document.body.appendChild(m); setTimeout(() => m.remove(), 260);
+    if (!b.classList.contains('sobe')) { JD.som('clique'); return; }
+    clearTimeout(b._t); b.dataset.batido = '1';
+    b.classList.remove('sobe'); b.classList.add('pega');
+    const s = document.createElement('div'); s.className = 'estrelas'; s.textContent = '💫'; b.appendChild(s);
+    setTimeout(() => { b.classList.remove('pega'); s.remove(); }, 400);
+    pontos += 10; JD.som('come');
+    nivel = 1 + Math.floor(pontos / 100); hud();
+  }
+  function perdeu() {
+    vidas--; hud(); JD.som('erro');
+    campo.classList.remove('alarme'); void campo.offsetWidth; campo.classList.add('alarme');
+    if (navigator.vibrate) try { navigator.vibrate(120); } catch (_) {}
+    if (vidas <= 0) fim();
+  }
+  function fim() {
+    vivo = false; clearTimeout(loop); buracos.forEach((b) => { clearTimeout(b._t); b.classList.remove('sobe'); });
+    JD.som('derrota');
+    const chave = 'martelinho:recorde:' + modo, rec = JD.ler(chave, 0), novo = pontos > rec;
+    if (novo) JD.gravar(chave, pontos);
+    $('tela-t').textContent = '💔 Acabaram as vidas!';
+    $('tela-p').innerHTML = `<p>Você fez <b>${pontos}</b> ⭐ e chegou ao nível <b>${nivel}</b>.</p><p>${novo ? '🏆 Novo recorde no modo ' + nomeModo() + '!' : 'Recorde no modo ' + nomeModo() + ': <b>' + rec + '</b> ⭐'}</p>`;
+    $('tela-ok').textContent = '↺ Jogar de novo';
+    $('tela').classList.add('ativa');
+  }
+  function nomeModo() { return { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }[modo]; }
+  function comecar() {
+    pontos = 0; nivel = 1; vidas = MODOS[modo].vidas; vivo = true; hud();
+    $('tela').classList.remove('ativa');
+    setTimeout(aparecer, 600);
+  }
+  $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => {
+    modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+  $('tela-ok').onclick = comecar;
+  hud();
+  window.__martelinho = { get vidas() { return vidas; }, get pontos() { return pontos; }, get vivo() { return vivo; } };
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
