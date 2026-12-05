@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Corrida da Vila Doce • Doce Confusão</title>
+<meta name="description" content="Corra pela vila de doces com a turma da Doce Confusão: pegue as moedas de chocolate, desvie dos carrinhos, pule e abaixe — e cuidado com a pimenta disfarçada! — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:520px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:16px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 12px;margin:0 auto 8px}
+  .hud b{color:var(--rosa-dk)}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);background:#1d2b4f;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 250px);object-fit:contain;margin:0 auto}
+  .controles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .controles .jd-btn{padding:12px 0;font-size:20px;touch-action:manipulation}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .modos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .modos .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .inicio-caixa{text-align:left}
+  .inicio-caixa li{margin:4px 0}
+  .jd-caixa{max-height:92vh;overflow:auto}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Corrida da Vila Doce<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>🍫 <b id="moedas">0</b></span><span>🏃 <b id="dist">0</b> m</span><span id="vidas"></span></div>
+  <div class="palco" id="palco"><canvas id="tela-jogo" width="420" height="640" aria-label="Rua da vila de doces"></canvas></div>
+  <div class="controles" aria-label="Controles">
+    <button type="button" class="jd-btn choco" id="b-esq" aria-label="Para a esquerda">⬅</button>
+    <button type="button" class="jd-btn choco" id="b-pula" aria-label="Pular">⬆</button>
+    <button type="button" class="jd-btn choco" id="b-abaixa" aria-label="Abaixar">⬇</button>
+    <button type="button" class="jd-btn choco" id="b-dir" aria-label="Para a direita">➡</button>
+  </div>
+  <p class="dicas">No celular, arraste o dedo na tela: para os lados troca de faixa, para cima pula, para baixo abaixa. No computador, use as setas.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🏃 Corrida da Vila Doce</h2>
+    <div id="tela-p" class="inicio-caixa">
+      <p>A festa da Lulu vai começar e a turma precisa atravessar a vila de doces correndo!</p>
+      <ul>
+        <li>🍫 Pegue as <b>moedas de chocolate</b>.</li>
+        <li>🛒 Desvie dos <b>carrinhos de doce</b> trocando de faixa.</li>
+        <li>🍭 Pule as <b>bengalas de açúcar</b> e abaixe nos <b>varais de luzinhas</b>.</li>
+        <li>🌶️ Cuidado: no meio das moedas aparecem <b>balas de pimenta</b> disfarçadas. Pegou, perde um ❤️!</li>
+      </ul>
+    </div>
+    <p style="margin-top:10px"><b>Quem vai correr?</b></p>
+    <div class="escolha" id="escolha"></div>
+    <div class="modos" id="modos">
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️</button>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Correr!</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor. Ideia da Isabella!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, HOR = 150, CHAO = H - 40, CX = W / 2;
+  // vidas por modo: fácil 3, médio 5, difícil 10 (o difícil corre mais rápido e tem mais obstáculos)
+  const MODOS = { facil: { vidas: 3, vel: 0.42, ganho: 0.006, densidade: 0.9 }, medio: { vidas: 5, vel: 0.52, ganho: 0.008, densidade: 1.1 }, dificil: { vidas: 10, vel: 0.62, ganho: 0.011, densidade: 1.35 } };
+  let modo = 'facil', heroi = 'brigadeirao';
+  let vivo = false, vidas = 3, moedas = 0, dist = 0, vel = 0.4, faixa = 1, xAtual = 1, pulo = 0, abaixa = 0, invul = 0, itens = [], proxSpawn = 0, rodada = 0, ultimo = 0, raf = 0, faiscas = [];
+  const imgs = {};
+  JD.TURMA.forEach(([id]) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+
+  // escolha do personagem
+  const esc = $('escolha');
+  JD.TURMA.slice(0, 12).forEach(([id, nome]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome);
+    b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === heroi));
+    b.onclick = () => { heroi = id; esc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); };
+    esc.appendChild(b);
+  });
+
+  // perspectiva: z=0 perto do jogador, z=1 no horizonte
+  function esc3(z) { return 1 / (1 + z * 3.6); }
+  function tela(lane, z) { const s = esc3(z); return { x: CX + (lane - 1) * 120 * s, y: HOR + (CHAO - HOR) * s, s }; }
+
+  function rosto(id, x, y, r) {
+    const im = imgs[id]; cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.closePath();
+    cx.fillStyle = '#fff'; cx.fill(); cx.clip();
+    if (im && im.complete && im.naturalWidth) { const lado = im.naturalWidth / 2.6, sy = (im.naturalHeight - lado) * 0.17; cx.drawImage(im, (im.naturalWidth - lado) / 2, sy, lado, lado, x - r, y - r, r * 2, r * 2); }
+    cx.restore(); cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.stroke();
+  }
+
+  function cenario(t) {
+    // céu noturno com luzinhas
+    const g = cx.createLinearGradient(0, 0, 0, HOR); g.addColorStop(0, '#1d2b4f'); g.addColorStop(1, '#5b3f7a'); cx.fillStyle = g; cx.fillRect(0, 0, W, HOR);
+    for (let i = 0; i < 14; i++) { const x = (i * 37 + 11) % W; cx.fillStyle = ['#ffd54f', '#ff6fa5', '#4fd1c5', '#b388ff'][i % 4]; cx.globalAlpha = 0.6 + 0.4 * Math.sin(t / 300 + i); cx.beginPath(); cx.arc(x, 18 + (i % 3) * 8, 3, 0, 7); cx.fill(); }
+    cx.globalAlpha = 1;
+    // casinhas de biscoito no horizonte
+    for (let i = 0; i < 7; i++) { const x = i * 64 - 10, h = 40 + (i % 3) * 14; cx.fillStyle = '#b86b34'; cx.fillRect(x, HOR - h, 54, h); cx.fillStyle = '#fff3e0'; cx.beginPath(); cx.moveTo(x - 4, HOR - h); cx.lineTo(x + 27, HOR - h - 22); cx.lineTo(x + 58, HOR - h); cx.fill(); cx.fillStyle = '#ffe082'; cx.fillRect(x + 20, HOR - h + 12, 12, 12); }
+    // rua de confeitos em perspectiva
+    cx.fillStyle = '#8d6e63'; cx.beginPath(); const a = tela(-0.5, 1), b = tela(2.5, 1), c = tela(2.5, 0), d = tela(-0.5, 0);
+    cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.lineTo(c.x + 60, H); cx.lineTo(d.x - 60, H); cx.fill();
+    // calçadas
+    cx.fillStyle = '#f8bbd0'; cx.beginPath(); cx.moveTo(0, HOR); cx.lineTo(a.x, a.y); cx.lineTo(d.x - 60, H); cx.lineTo(0, H); cx.fill();
+    cx.beginPath(); cx.moveTo(W, HOR); cx.lineTo(b.x, b.y); cx.lineTo(c.x + 60, H); cx.lineTo(W, H); cx.fill();
+    // confeitos passando (faixas)
+    const cores = ['#ff6fa5', '#ffd54f', '#4fd1c5', '#b388ff', '#ffffff'];
+    for (let k = 0; k < 18; k++) {
+      const z = ((k / 18) - (rodada % 1) / 18 + 1) % 1; const s = esc3(z);
+      for (let l = 0; l < 4; l++) { const p = tela(l - 0.5, z); cx.fillStyle = cores[(k + l) % 5]; cx.beginPath(); cx.ellipse(p.x, p.y, 7 * s + 1, 3.5 * s + 0.5, 0, 0, 7); cx.fill(); }
+    }
+    // postes de bengala nas laterais
+    for (let k = 0; k < 6; k++) {
+      const z = ((k / 6) - (rodada % 1) / 6 + 1) % 1; [-0.9, 2.9].forEach((ln) => { const p = tela(ln, z); const h = 90 * p.s; cx.lineWidth = Math.max(2, 9 * p.s); cx.strokeStyle = '#fff'; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(p.x, p.y - h); cx.stroke(); cx.strokeStyle = '#e53935'; cx.setLineDash([6 * p.s + 1, 6 * p.s + 1]); cx.stroke(); cx.setLineDash([]); cx.fillStyle = '#ffd54f'; cx.beginPath(); cx.arc(p.x, p.y - h, 8 * p.s + 1, 0, 7); cx.fill(); });
+    }
+  }
+
+  function desenhaItem(it) {
+    const p = tela(it.lane, it.z), s = p.s;
+    if (it.tipo === 'moeda' || it.tipo === 'pimenta') {
+      const y = p.y - 34 * s, r = 16 * s + 2;
+      const giro = Math.abs(Math.cos(performance.now() / 200 + it.z * 10));
+      cx.fillStyle = it.tipo === 'moeda' ? '#ffc107' : '#ffb300'; cx.beginPath(); cx.ellipse(p.x, y, r * (0.35 + 0.65 * giro), r, 0, 0, 7); cx.fill();
+      cx.lineWidth = Math.max(1, 3 * s); cx.strokeStyle = it.tipo === 'moeda' ? '#8d5a00' : '#c62828'; cx.stroke();
+      // a pimenta só se revela quando chega perto
+      if (it.tipo === 'pimenta' && it.z < 0.33) { cx.font = `${Math.round(26 * s + 6)}px serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🌶️', p.x, y); }
+      else if (giro > 0.5) { cx.fillStyle = '#5c3317'; cx.font = `bold ${Math.round(14 * s + 4)}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('C', p.x, y + 1); }
+    } else if (it.tipo === 'carrinho') {
+      const w = 96 * s, h = 92 * s; cx.fillStyle = '#ff6fa5'; cx.fillRect(p.x - w / 2, p.y - h, w, h * 0.8);
+      cx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) cx.fillRect(p.x - w / 2 + i * w / 4, p.y - h - 14 * s, w / 8, 14 * s);
+      cx.fillStyle = '#ffd54f'; cx.fillRect(p.x - w / 2 + 6 * s, p.y - h + 12 * s, w - 12 * s, 26 * s);
+      cx.fillStyle = '#5c3317'; cx.font = `bold ${Math.round(16 * s + 3)}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('DOCES', p.x, p.y - h + 25 * s);
+      cx.fillStyle = '#3b1f0d'; [-1, 1].forEach((k) => { cx.beginPath(); cx.arc(p.x + k * w * 0.32, p.y - 6 * s, 11 * s + 1, 0, 7); cx.fill(); });
+    } else if (it.tipo === 'bengala') {
+      const w = 100 * s, y = p.y - 16 * s; cx.lineWidth = 14 * s + 1; cx.lineCap = 'round'; cx.strokeStyle = '#fff'; cx.beginPath(); cx.moveTo(p.x - w / 2, y); cx.lineTo(p.x + w / 2, y); cx.stroke();
+      cx.strokeStyle = '#e53935'; cx.setLineDash([10 * s + 1, 10 * s + 1]); cx.stroke(); cx.setLineDash([]); cx.lineCap = 'butt';
+    } else if (it.tipo === 'varal') {
+      const w = 110 * s, y = p.y - 92 * s; cx.strokeStyle = '#5c3317'; cx.lineWidth = 4 * s + 1;
+      cx.beginPath(); cx.moveTo(p.x - w / 2, p.y); cx.lineTo(p.x - w / 2, y); cx.moveTo(p.x + w / 2, p.y); cx.lineTo(p.x + w / 2, y); cx.stroke();
+      cx.beginPath(); cx.moveTo(p.x - w / 2, y); cx.quadraticCurveTo(p.x, y + 18 * s, p.x + w / 2, y); cx.stroke();
+      for (let i = 1; i < 7; i++) { const tx = p.x - w / 2 + (w * i) / 7; cx.fillStyle = ['#ffd54f', '#ff6fa5', '#4fd1c5'][i % 3]; cx.beginPath(); cx.arc(tx, y + 9 * s + 6 * s * Math.sin((i / 7) * Math.PI), 7 * s + 1, 0, 7); cx.fill(); }
+    }
+  }
+
+  function desenhaHeroi(t) {
+    const p = tela(xAtual, 0), alt = pulo > 0 ? Math.sin((1 - pulo) * Math.PI) * 110 : 0;
+    const baixo = abaixa > 0; const y = p.y - alt;
+    if (invul > 0 && Math.floor(t / 90) % 2) cx.globalAlpha = 0.4;
+    cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); cx.ellipse(p.x, p.y + 2, 34, 9, 0, 0, 7); cx.fill();
+    const corpoH = baixo ? 26 : 52, cabR = baixo ? 30 : 36;
+    // pernas correndo
+    if (!baixo) { const k = Math.sin(t / 70) * 12; cx.strokeStyle = '#3b1f0d'; cx.lineWidth = 9; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(p.x - 9, y - 18); cx.lineTo(p.x - 9 + k, y - 2); cx.moveTo(p.x + 9, y - 18); cx.lineTo(p.x + 9 - k, y - 2); cx.stroke(); cx.lineCap = 'butt'; }
+    cx.fillStyle = '#ff6fa5'; cx.beginPath(); cx.roundRect ? cx.roundRect(p.x - 24, y - 14 - corpoH, 48, corpoH, 14) : cx.rect(p.x - 24, y - 14 - corpoH, 48, corpoH); cx.fill();
+    rosto(heroi, p.x, y - 14 - corpoH - cabR + 10, cabR);
+    cx.globalAlpha = 1;
+  }
+
+  function spawn() {
+    const m = MODOS[modo];
+    const r = Math.random();
+    const lane = Math.floor(Math.random() * 3);
+    if (r < 0.42) {
+      // fileira de moedas, às vezes com uma pimenta escondida
+      const pimenta = Math.random() < 0.28 + Math.min(0.2, dist / 6000) ? Math.floor(Math.random() * 5) : -1;
+      for (let i = 0; i < 5; i++) itens.push({ tipo: i === pimenta ? 'pimenta' : 'moeda', lane, z: 1 + i * 0.05 });
+    } else {
+      const tipos = ['carrinho', 'carrinho', 'bengala', 'varal'];
+      const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+      itens.push({ tipo, lane, z: 1 });
+      // às vezes dois carrinhos, mas sempre deixando uma faixa livre
+      if (tipo === 'carrinho' && Math.random() < 0.25 * m.densidade) { const l2 = (lane + 1 + Math.floor(Math.random() * 2)) % 3; itens.push({ tipo: 'carrinho', lane: l2, z: 1 }); }
+    }
+    proxSpawn = (0.75 + Math.random() * 0.6) / m.densidade;
+  }
+
+  function bateu(it) {
+    if (it.tipo === 'moeda') { moedas++; JD.som('come'); faiscas.push({ x: tela(it.lane, 0).x, y: CHAO - 80, v: 1 }); return true; }
+    if (invul > 0) return false;
+    if (it.tipo === 'bengala' && pulo > 0.15 && pulo < 0.85) return false;
+    if (it.tipo === 'varal' && abaixa > 0) return false;
+    perdeVida(it.tipo); return true;
+  }
+  function perdeVida(tipo) {
+    vidas--; invul = 1.4; JD.som('erro'); hud();
+    if (navigator.vibrate) try { navigator.vibrate(120); } catch (_) {}
+    const p = $('palco'); p.style.outline = '6px solid #e53935'; setTimeout(() => (p.style.outline = ''), 250);
+    if (vidas <= 0) fim(tipo);
+  }
+
+  function passo(t) {
+    const dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+    if (vivo) {
+      const m = MODOS[modo];
+      vel = Math.min(1.25, m.vel + dist * m.ganho / 100);
+      dist += dt * vel * 60; rodada += dt * vel * 3;
+      xAtual += (faixa - xAtual) * Math.min(1, dt * 14);
+      if (pulo > 0) pulo = Math.max(0, pulo - dt * 1.45);
+      if (abaixa > 0) abaixa = Math.max(0, abaixa - dt);
+      if (invul > 0) invul -= dt;
+      proxSpawn -= dt * vel * 1.6; if (proxSpawn <= 0) spawn();
+      for (const it of itens) {
+        it.z -= dt * vel * 0.9;
+        if (!it.feito && it.z < 0.04 && it.z > -0.04 && Math.abs(it.lane - xAtual) < 0.45) { if (bateu(it)) it.feito = true; }
+      }
+      itens = itens.filter((it) => it.z > -0.1 && !(it.feito && (it.tipo === 'moeda' || it.tipo === 'pimenta')));
+      hud();
+    }
+    cenario(t);
+    itens.slice().sort((a, b) => b.z - a.z).forEach((it) => { if (it.z < 1.05 && !(it.feito && it.tipo !== 'carrinho' && it.tipo !== 'bengala' && it.tipo !== 'varal')) desenhaItem(it); });
+    desenhaHeroi(t);
+    faiscas.forEach((f) => { f.v -= dt * 2; f.y -= dt * 60; cx.globalAlpha = Math.max(0, f.v); cx.font = '22px serif'; cx.textAlign = 'center'; cx.fillText('+1', f.x, f.y); cx.globalAlpha = 1; });
+    faiscas = faiscas.filter((f) => f.v > 0);
+    raf = requestAnimationFrame(passo);
+  }
+
+  function hud() { $('moedas').textContent = moedas; $('dist').textContent = Math.floor(dist); $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas)); }
+  function nomeModo() { return { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }[modo]; }
+  function fim(tipo) {
+    vivo = false; JD.som('derrota');
+    const pts = moedas * 10 + Math.floor(dist);
+    const chave = 'corrida:recorde:' + modo, rec = JD.ler(chave, 0), novo = pts > rec; if (novo) JD.gravar(chave, pts);
+    const motivo = { pimenta: 'Ai, ai! Uma bala de pimenta!', carrinho: 'Opa, trombou no carrinho de doces!', bengala: 'Tropeçou na bengala de açúcar!', varal: 'Enroscou no varal de luzinhas!' }[tipo] || 'Fim da corrida!';
+    $('tela-t').textContent = '💔 ' + motivo;
+    $('tela-p').innerHTML = `<p>Você correu <b>${Math.floor(dist)} m</b> e pegou <b>${moedas}</b> 🍫.</p><p>Pontos: <b>${pts}</b>. ${novo ? '🏆 Novo recorde no modo ' + nomeModo() + '!' : 'Recorde no modo ' + nomeModo() + ': <b>' + rec + '</b>'}</p>`;
+    $('tela-ok').textContent = '↺ Correr de novo';
+    $('tela').classList.add('ativa');
+    if (novo && pts > 0) JD.confete();
+  }
+  function comecar() {
+    vidas = MODOS[modo].vidas; moedas = 0; dist = 0; faixa = 1; xAtual = 1; pulo = 0; abaixa = 0; invul = 1; itens = []; proxSpawn = 1; vivo = true; hud();
+    $('tela').classList.remove('ativa'); JD.som('clique');
+  }
+
+  // controles
+  function mover(d) { if (!vivo) return; faixa = Math.max(0, Math.min(2, faixa + d)); JD.som('move'); }
+  function pular() { if (!vivo || pulo > 0) return; pulo = 1; abaixa = 0; JD.som('clique'); }
+  function abaixar() { if (!vivo) return; abaixa = 0.75; pulo = 0; JD.som('clique'); }
+  addEventListener('keydown', (e) => {
+    const k = e.key; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k) && vivo) e.preventDefault();
+    if (k === 'ArrowLeft' || k === 'a') mover(-1); if (k === 'ArrowRight' || k === 'd') mover(1);
+    if (k === 'ArrowUp' || k === 'w' || k === ' ') pular(); if (k === 'ArrowDown' || k === 's') abaixar();
+  });
+  let ini = null;
+  const palco = $('palco');
+  palco.addEventListener('pointerdown', (e) => { ini = { x: e.clientX, y: e.clientY }; });
+  palco.addEventListener('pointerup', (e) => {
+    if (!ini) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; ini = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    if (Math.abs(dx) > Math.abs(dy)) mover(dx > 0 ? 1 : -1); else if (dy < 0) pular(); else abaixar();
+  });
+  $('b-esq').onclick = () => mover(-1); $('b-dir').onclick = () => mover(1); $('b-pula').onclick = pular; $('b-abaixa').onclick = abaixar;
+  $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => { modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+  $('tela-ok').onclick = comecar;
+  hud(); raf = requestAnimationFrame(passo);
+  window.__corrida = { get vidas() { return vidas; }, get moedas() { return moedas; }, get dist() { return dist; }, get vivo() { return vivo; }, get itens() { return itens; }, mover, pular, abaixar };
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Cobrinha de Bala • Doce Confusão</title>
+<meta name="description" content="Guie sua cobrinha de bala pela mesa de confeitos, coma tudo, cresça e faça as outras cobrinhas da turma da Doce Confusão trombarem em você! — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:620px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:16px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 12px;margin:0 auto 8px}
+  .hud b{color:var(--rosa-dk)}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);background:#173a5e;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 200px);object-fit:contain;margin:0 auto}
+  .rank{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.35);color:#fff;font-size:11px;line-height:1.35;border-radius:10px;padding:5px 8px;pointer-events:none;min-width:110px}
+  .rank b{color:#ffd54f}
+  .rank .eu{color:#7cf3e6;font-weight:800}
+  .turbo{position:absolute;left:10px;bottom:10px;width:66px;height:66px;border-radius:50%;border:3px solid #fff;background:rgba(255,111,165,.75);color:#fff;font-size:26px;touch-action:none}
+  .turbo.on{background:#ff6fa5;box-shadow:0 0 0 6px rgba(255,111,165,.35)}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .modos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .modos .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .inicio-caixa{text-align:left}
+  .inicio-caixa li{margin:4px 0}
+  .jd-caixa{max-height:92vh;overflow:auto}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Cobrinha de Bala<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>🍬 Tamanho <b id="tam">0</b></span><span>🏆 Maior <b id="maior">0</b></span><span id="vidas"></span></div>
+  <div class="palco" id="palco">
+    <canvas id="tela-jogo" width="600" height="600" aria-label="Mesa de confeitos"></canvas>
+    <div class="rank" id="rank" aria-live="off"></div>
+    <button type="button" class="turbo" id="turbo" aria-label="Turbo">⚡</button>
+  </div>
+  <p class="dicas">Arraste o dedo (ou mexa o mouse) para onde a cobrinha deve ir. Segure o ⚡ (ou a barra de espaço) para dar um turbo: fica mais rápida, mas gasta um pouquinho de bala.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🐍 Cobrinha de Bala</h2>
+    <div id="tela-p" class="inicio-caixa">
+      <p>Na mesa de confeitos da doceria, cada um da turma virou uma cobrinha de bala!</p>
+      <ul>
+        <li>🍬 Coma os confeitos para crescer.</li>
+        <li>💥 Se a <b>sua cabeça</b> encostar no corpo de outra cobrinha, você perde um ❤️.</li>
+        <li>😋 Se outra cobrinha trombar no <b>seu corpo</b>, ela se desmancha em confeitos: é só engolir tudo!</li>
+        <li>⚡ Use o turbo para cortar a frente das outras.</li>
+      </ul>
+    </div>
+    <p style="margin-top:10px"><b>Quem vai ser a sua cobrinha?</b></p>
+    <div class="escolha" id="escolha"></div>
+    <div class="modos" id="modos">
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️</button>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Jogar</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor. Ideia da Isabella!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, MUNDO = 2400, PASSO = 6;
+  // vidas por modo: fácil 3, médio 5, difícil 10 (no difícil há mais cobrinhas e elas são mais espertas)
+  const MODOS = { facil: { vidas: 3, rivais: 6, esperteza: 0.25 }, medio: { vidas: 5, rivais: 9, esperteza: 0.5 }, dificil: { vidas: 10, rivais: 12, esperteza: 0.8 } };
+  const CORES = { brigadeirao: ['#4e2a12', '#ff6fa5', '#ffd54f'], docileidi: ['#e0a96d', '#ff9ec4'], pacocadu: ['#c8a165', '#8d6e63'], baladeiro: ['#b388ff', '#4fd1c5', '#ff6fa5'], chicletina: ['#ff6fa5', '#ffc1d9'], merengudo: ['#fff8e1', '#ffd54f'], pirulitando: ['#e53935', '#ffd54f', '#43a047', '#1e88e5'], batatadoze: ['#8e3b5e', '#7cb342'], mariamolem: ['#ffffff', '#d1c4e9'], marshimala: ['#ffffff', '#f8bbd0'], suspiriudo: ['#ffffff', '#c62828'], pipocuda: ['#ff8fb8', '#ffe082'], chocoholmes: ['#6d4c41', '#a1887f'], bombucado: ['#f9a825', '#fff3e0'], karolina: ['#d4a373', '#5c3317', '#f48fb1'], bombozuda: ['#c2185b', '#ffd54f'], bombalhado: ['#e0b56a', '#4e2a12'] };
+  let modo = 'facil', heroi = 'chicletina', vivo = false, vidas = 3, maior = 0, cobras = [], comida = [], eu = null, alvo = { x: 1, y: 0 }, turbo = false, ultimo = 0;
+  const imgs = {};
+  JD.TURMA.forEach(([id]) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+  const nomes = Object.fromEntries(JD.TURMA);
+
+  const esc = $('escolha');
+  JD.TURMA.slice(0, 12).forEach(([id, nome]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.title = nome; b.setAttribute('aria-label', nome);
+    b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === heroi));
+    b.onclick = () => { heroi = id; esc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); };
+    esc.appendChild(b);
+  });
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const CONF = ['#ff6fa5', '#ffd54f', '#4fd1c5', '#b388ff', '#ffffff', '#ff8a65', '#81c784'];
+  function confeito(x, y, v) { comida.push({ x, y, v: v || 1, c: CONF[Math.floor(Math.random() * CONF.length)] }); }
+  function encher() { while (comida.length < 750) confeito(rnd(40, MUNDO - 40), rnd(40, MUNDO - 40), 1); }
+
+  function novaCobra(id, ehEu) {
+    const x = rnd(200, MUNDO - 200), y = rnd(200, MUNDO - 200), ang = rnd(0, Math.PI * 2);
+    const c = { id, eu: !!ehEu, ang, x, y, corpo: [], tam: 14, vel: 2.6, vivo: true, pensa: 0, alvoAng: ang, inv: ehEu ? 2.5 : 0 };
+    for (let i = 0; i < c.tam; i++) c.corpo.push({ x: x - Math.cos(ang) * i * PASSO, y: y - Math.sin(ang) * i * PASSO });
+    return c;
+  }
+  function raio(c) { return Math.min(26, 10 + Math.sqrt(c.tam) * 0.9); }
+
+  function morrer(c) {
+    c.vivo = false;
+    for (let i = 0; i < c.corpo.length; i += 2) { const p = c.corpo[i]; confeito(p.x + rnd(-8, 8), p.y + rnd(-8, 8), 2); }
+  }
+
+  function mover(c, dt) {
+    const turboOn = c.eu ? turbo && c.tam > 12 : c.turbo && c.tam > 20;
+    const v = (turboOn ? 5.2 : c.vel) * dt * 60;
+    // curva suave
+    let d = c.alvoAng - c.ang; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    const maxGiro = 0.11 * dt * 60; c.ang += Math.max(-maxGiro, Math.min(maxGiro, d));
+    c.x += Math.cos(c.ang) * v; c.y += Math.sin(c.ang) * v;
+    // borda da mesa: rebate
+    if (c.x < 20 || c.x > MUNDO - 20 || c.y < 20 || c.y > MUNDO - 20) {
+      if (c.eu) { c.x = Math.max(20, Math.min(MUNDO - 20, c.x)); c.y = Math.max(20, Math.min(MUNDO - 20, c.y)); c.ang += Math.PI * 0.6; c.alvoAng = c.ang; }
+      else { c.x = Math.max(20, Math.min(MUNDO - 20, c.x)); c.y = Math.max(20, Math.min(MUNDO - 20, c.y)); c.alvoAng = Math.atan2(MUNDO / 2 - c.y, MUNDO / 2 - c.x); c.ang = c.alvoAng; }
+    }
+    // corpo segue a cabeça
+    c.corpo.unshift({ x: c.x, y: c.y });
+    let acum = 0; const pts = [c.corpo[0]];
+    for (let i = 1; i < c.corpo.length && pts.length < c.tam; i++) {
+      const a = c.corpo[i - 1], b = c.corpo[i]; acum += Math.hypot(a.x - b.x, a.y - b.y);
+      if (acum >= PASSO) { pts.push(b); acum = 0; }
+    }
+    c.corpo = c.corpo.slice(0, Math.max(c.tam * 3, 40));
+    c.seg = pts;
+    if (turboOn) { c.gasto = (c.gasto || 0) + dt * 6; if (c.gasto > 1) { c.gasto = 0; c.tam--; const r = c.seg[c.seg.length - 1]; confeito(r.x, r.y, 1); } }
+    if (c.inv > 0) c.inv -= dt;
+  }
+
+  function pensar(c, dt) {
+    c.pensa -= dt; if (c.pensa > 0) return;
+    c.pensa = rnd(0.15, 0.4);
+    const m = MODOS[modo];
+    // perigo à frente? desvia
+    const olhaX = c.x + Math.cos(c.ang) * 60, olhaY = c.y + Math.sin(c.ang) * 60;
+    for (const o of cobras) { if (o === c || !o.vivo || !o.seg) continue; for (let i = 0; i < o.seg.length; i += 3) { const p = o.seg[i]; if (Math.hypot(p.x - olhaX, p.y - olhaY) < 40 && Math.random() < 0.4 + m.esperteza) { c.alvoAng = c.ang + (Math.random() < 0.5 ? 1.3 : -1.3); return; } } }
+    // às vezes tenta cortar a frente do jogador
+    if (eu && eu.vivo && Math.random() < m.esperteza * 0.25 && Math.hypot(eu.x - c.x, eu.y - c.y) < 350 && c.tam > 25) {
+      const fx = eu.x + Math.cos(eu.ang) * 120, fy = eu.y + Math.sin(eu.ang) * 120; c.alvoAng = Math.atan2(fy - c.y, fx - c.x); c.turbo = true; return;
+    }
+    c.turbo = false;
+    // procura o confeito mais perto
+    let melhor = null, md = 1e9;
+    for (let i = 0; i < comida.length; i += 2) { const f = comida[i]; const d = (f.x - c.x) ** 2 + (f.y - c.y) ** 2; if (d < md) { md = d; melhor = f; } }
+    if (melhor) c.alvoAng = Math.atan2(melhor.y - c.y, melhor.x - c.x) + rnd(-0.2, 0.2);
+  }
+
+  function colisoes() {
+    // comer confeitos
+    for (const c of cobras) {
+      if (!c.vivo) continue; const r = raio(c) + 6;
+      for (let i = comida.length - 1; i >= 0; i--) { const f = comida[i]; if (Math.abs(f.x - c.x) < r && Math.abs(f.y - c.y) < r && Math.hypot(f.x - c.x, f.y - c.y) < r) { c.tam += f.v; comida.splice(i, 1); if (c.eu) JD.som('come'); } }
+    }
+    // cabeça contra corpo
+    for (const c of cobras) {
+      if (!c.vivo || c.inv > 0) continue; const rc = raio(c) * 0.7;
+      for (const o of cobras) {
+        if (o === c || !o.vivo || !o.seg) continue; const ro = raio(o);
+        if (Math.abs(o.x - c.x) > 40 * o.tam && Math.abs(o.y - c.y) > 40 * o.tam) continue;
+        let bateu = false;
+        for (let i = 1; i < o.seg.length; i++) { const p = o.seg[i]; if (Math.abs(p.x - c.x) < rc + ro && Math.abs(p.y - c.y) < rc + ro && Math.hypot(p.x - c.x, p.y - c.y) < rc + ro * 0.8) { bateu = true; break; } }
+        if (bateu) { morrer(c); if (c.eu) perdeVida(o); else if (o.eu) JD.som('vitoria'); break; }
+      }
+    }
+  }
+
+  function perdeVida(quem) {
+    vidas--; JD.som('erro'); hud();
+    if (navigator.vibrate) try { navigator.vibrate(150); } catch (_) {}
+    if (vidas <= 0) { fim(quem); return; }
+    setTimeout(() => { if (!vivo) return; eu = novaCobra(heroi, true); cobras.push(eu); }, 900);
+  }
+
+  function rosto(id, x, y, r, ang) {
+    const im = imgs[id]; cx.save(); cx.translate(x, y); cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.closePath(); cx.fillStyle = '#fff'; cx.fill(); cx.clip();
+    if (im && im.complete && im.naturalWidth) { const lado = im.naturalWidth / 2.6, sy = (im.naturalHeight - lado) * 0.17; cx.drawImage(im, (im.naturalWidth - lado) / 2, sy, lado, lado, -r, -r, r * 2, r * 2); }
+    cx.restore(); cx.lineWidth = 2.5; cx.strokeStyle = '#fff'; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.stroke();
+  }
+
+  function desenhar(t) {
+    const camX = eu ? eu.x : MUNDO / 2, camY = eu ? eu.y : MUNDO / 2;
+    const ox = W / 2 - camX, oy = H / 2 - camY;
+    // mesa: toalha xadrez
+    cx.fillStyle = '#173a5e'; cx.fillRect(0, 0, W, H);
+    const q = 60; const sx = Math.floor(-ox / q) * q, sy = Math.floor(-oy / q) * q;
+    for (let x = sx; x < -ox + W + q; x += q) for (let y = sy; y < -oy + H + q; y += q) { if (x < 0 || y < 0 || x >= MUNDO || y >= MUNDO) continue; cx.fillStyle = ((x / q + y / q) % 2) ? '#1e4a74' : '#1a426a'; cx.fillRect(x + ox, y + oy, q, q); }
+    cx.strokeStyle = '#ff6fa5'; cx.lineWidth = 6; cx.strokeRect(ox, oy, MUNDO, MUNDO);
+    // confeitos
+    for (const f of comida) { const x = f.x + ox, y = f.y + oy; if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue; cx.fillStyle = f.c; cx.beginPath(); cx.ellipse(x, y, f.v > 1 ? 7 : 5, f.v > 1 ? 4.5 : 3, (f.x * 7) % 3, 0, 7); cx.fill(); }
+    // cobras (as menores por cima)
+    cobras.filter((c) => c.vivo && c.seg).sort((a, b) => b.tam - a.tam).forEach((c) => {
+      const r = raio(c), cores = CORES[c.id] || ['#ff6fa5', '#fff'];
+      if (c.eu && c.inv > 0 && Math.floor(t / 120) % 2) cx.globalAlpha = 0.5;
+      for (let i = c.seg.length - 1; i >= 1; i--) { const p = c.seg[i]; const x = p.x + ox, y = p.y + oy; if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue; cx.fillStyle = cores[Math.floor(i / 3) % cores.length]; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.strokeStyle = 'rgba(0,0,0,.18)'; cx.lineWidth = 1.5; cx.stroke(); }
+      rosto(c.id, c.x + ox, c.y + oy, r * 1.25, c.ang);
+      if (!c.eu) { cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = 'bold 12px sans-serif'; cx.textAlign = 'center'; cx.fillText(nomes[c.id] || '', c.x + ox, c.y + oy - r * 1.25 - 6); }
+      cx.globalAlpha = 1;
+    });
+    // mini mapa
+    cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(W - 86, H - 86, 78, 78);
+    cobras.forEach((c) => { if (!c.vivo) return; cx.fillStyle = c.eu ? '#7cf3e6' : '#ffb3cf'; cx.fillRect(W - 86 + (c.x / MUNDO) * 78 - (c.eu ? 2 : 1), H - 86 + (c.y / MUNDO) * 78 - (c.eu ? 2 : 1), c.eu ? 5 : 3, c.eu ? 5 : 3); });
+  }
+
+  function rank() {
+    const lista = cobras.filter((c) => c.vivo).sort((a, b) => b.tam - a.tam).slice(0, 6);
+    $('rank').innerHTML = '<b>Ranking</b><br>' + lista.map((c, i) => `<span class="${c.eu ? 'eu' : ''}">${i + 1}. ${c.eu ? 'Você' : nomes[c.id]} · ${c.tam}</span>`).join('<br>');
+  }
+
+  let contRank = 0;
+  function passo(t) {
+    const dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+    if (vivo) {
+      if (eu && eu.vivo) eu.alvoAng = Math.atan2(alvo.y, alvo.x);
+      for (const c of cobras) if (c.vivo) { if (!c.eu) pensar(c, dt); mover(c, dt); }
+      colisoes();
+      // repõe rivais que se desmancharam
+      const m = MODOS[modo];
+      cobras = cobras.filter((c) => c.vivo);
+      const rivais = cobras.filter((c) => !c.eu).length;
+      if (rivais < m.rivais && Math.random() < dt * 0.6) { const livres = JD.TURMA.map(([id]) => id).filter((id) => id !== heroi && !cobras.some((c) => c.id === id)); if (livres.length) cobras.push(novaCobra(livres[Math.floor(Math.random() * livres.length)])); }
+      encher();
+      if (eu && eu.vivo) { maior = Math.max(maior, eu.tam); }
+      if ((contRank += dt) > 0.5) { contRank = 0; rank(); hud(); }
+    }
+    desenhar(t);
+    requestAnimationFrame(passo);
+  }
+
+  function hud() { $('tam').textContent = eu && eu.vivo ? eu.tam : 0; $('maior').textContent = maior; $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas)); }
+  function nomeModo() { return { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }[modo]; }
+  function fim(quem) {
+    vivo = false; JD.som('derrota');
+    const chave = 'cobrinha:recorde:' + modo, rec = JD.ler(chave, 0), novo = maior > rec; if (novo) JD.gravar(chave, maior);
+    $('tela-t').textContent = '💔 Acabaram as vidas!';
+    $('tela-p').innerHTML = `<p>Por último você trombou na cobrinha ${quem ? 'do(a) <b>' + nomes[quem.id] + '</b>' : ''}.</p><p>Seu maior tamanho foi <b>${maior}</b> 🍬. ${novo ? '🏆 Novo recorde no modo ' + nomeModo() + '!' : 'Recorde no modo ' + nomeModo() + ': <b>' + rec + '</b>'}</p>`;
+    $('tela-ok').textContent = '↺ Jogar de novo';
+    $('tela').classList.add('ativa'); if (novo) JD.confete();
+  }
+  function comecar() {
+    const m = MODOS[modo]; vidas = m.vidas; maior = 0; comida = []; encher();
+    eu = novaCobra(heroi, true); alvo = { x: Math.cos(eu.ang), y: Math.sin(eu.ang) };
+    cobras = [eu];
+    const outros = JD.TURMA.map(([id]) => id).filter((id) => id !== heroi).sort(() => Math.random() - 0.5).slice(0, m.rivais);
+    outros.forEach((id) => { const c = novaCobra(id); c.tam = Math.floor(rnd(12, 45)); cobras.push(c); });
+    vivo = true; hud(); rank(); $('tela').classList.remove('ativa'); JD.som('clique');
+  }
+
+  // controles: direção pelo ponteiro em relação ao centro
+  const palco = $('palco');
+  function aponta(e) { const r = cv.getBoundingClientRect(); const x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; if (Math.hypot(x, y) > 8) alvo = { x, y }; }
+  palco.addEventListener('pointermove', aponta);
+  palco.addEventListener('pointerdown', (e) => { if (e.target.id !== 'turbo') aponta(e); });
+  const bt = $('turbo');
+  const liga = (v) => { turbo = v; bt.classList.toggle('on', v); };
+  bt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); liga(true); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => bt.addEventListener(ev, () => liga(false)));
+  addEventListener('keydown', (e) => {
+    if (e.key === ' ') { if (vivo) e.preventDefault(); liga(true); }
+    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (dir && vivo) { e.preventDefault(); alvo = { x: dir[0], y: dir[1] }; }
+  });
+  addEventListener('keyup', (e) => { if (e.key === ' ') liga(false); });
+  $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => { modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+  $('tela-ok').onclick = comecar;
+  encher(); hud(); requestAnimationFrame(passo);
+  window.__cobrinha = { get vidas() { return vidas; }, get eu() { return eu; }, get cobras() { return cobras; }, get vivo() { return vivo; }, get maior() { return maior; } };
+})();
+</script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
