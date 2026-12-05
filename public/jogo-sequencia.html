@@ -64,13 +64,13 @@
         <li>🔴 <b>Vermelho</b> – Brigadeirão · 🔵 <b>Azul</b> – Marshimala</li>
         <li>👀 Olhe as luzes acenderem e depois <b>toque na mesma ordem</b>.</li>
         <li>➕ A cada acerto a sequência ganha mais uma luz.</li>
-        <li>💔 Errou: perde um ❤️ e a sequência é mostrada de novo.</li>
+        <li>💥 Errou uma cor: <b>fim de jogo</b>! Volta tudo para o zero e você tenta bater o seu recorde.</li>
       </ul>
     </div>
     <div class="modos" id="modos">
-      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️</button>
-      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️</button>
-      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️</button>
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · devagar</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · rápido</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · muito rápido</button>
     </div>
     <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Começar</button></div>
   </div>
@@ -101,7 +101,7 @@
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   function recorde() { return JD.ler('sequencia:recorde:' + modo, 0); }
   function hud() {
-    $('pontos').textContent = pontos; $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas));
+    $('pontos').textContent = pontos; $('vidas').textContent = '';
     $('tam').textContent = seq.length; $('recorde').textContent = recorde();
   }
   async function acender(i, ms) { botoes[i].classList.add('aceso'); tom(i, ms); await espera(ms); botoes[i].classList.remove('aceso'); }
@@ -126,11 +126,12 @@
         hud(); await espera(500); novaRodada();
       }
     } else {
-      vez = false; vidas--; hud(); JD.som('erro');
+      // errou: fim de jogo, volta tudo ao zero (pedido do Rogério)
+      vez = false; vidas = 0; JD.som('erro');
       $('disco').classList.remove('alarme'); void $('disco').offsetWidth; $('disco').classList.add('alarme');
       if (navigator.vibrate) try { navigator.vibrate(150); } catch (_) {}
-      if (vidas <= 0) return fim();
-      $('aviso').textContent = '💔 Errou! Olhe de novo…'; await espera(700); mostrar();
+      $('aviso').textContent = '💥 Errou!'; await espera(600);
+      return fim();
     }
   }));
   function fim() {
@@ -138,7 +139,7 @@
     const feito = seq.length - 1, rec = recorde(), novo = pontos > rec;
     if (novo) JD.gravar('sequencia:recorde:' + modo, pontos);
     hud();
-    $('tela-t').textContent = '💔 Acabaram as vidas!';
+    $('tela-t').textContent = '💥 Errou! Fim de jogo';
     $('tela-p').innerHTML = `<p>Você acertou sequências de até <b>${Math.max(0, feito)}</b> luzes e fez <b>${pontos}</b> ⭐.</p><p>${novo ? '🏆 Novo recorde!' : 'Recorde neste modo: <b>' + rec + '</b> ⭐'}</p>`;
     $('tela-ok').textContent = '↺ Jogar de novo';
     $('tela').classList.add('ativa');
