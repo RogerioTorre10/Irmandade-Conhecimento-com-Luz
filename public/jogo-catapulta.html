@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Catapulta Doce • Doce Confusão</title>
+<meta name="description" content="Catapulta Doce: ajuste o ângulo e a força, lance a bala por cima das montanhas e acerte a torre do adversário. Desafie um colega online, jogue no mesmo aparelho ou contra o computador. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:900px}
+  .placar{display:flex;gap:8px;justify-content:center;margin:0 auto 8px}
+  .jog{flex:1;max-width:280px;background:rgba(255,248,236,.96);border:3px solid #e8d5bd;border-radius:16px;padding:5px 8px;text-align:center;font-weight:800;display:flex;align-items:center;gap:8px;justify-content:center}
+  .jog.vez{border-color:var(--rosa);box-shadow:0 0 0 3px rgba(255,111,165,.3)}
+  .jog .foto{width:34px;height:34px;border-radius:50%;background-size:260%;background-position:50% 17%;border:2px solid #fff;flex:0 0 34px}
+  .jog .pts{color:var(--rosa-dk);font-size:20px}
+  .palco{position:relative;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);background:#87ceeb}
+  canvas{display:block;width:100%;height:auto}
+  .info{position:absolute;left:8px;top:6px;background:rgba(0,0,0,.4);color:#fff;font:800 13px/1.35 sans-serif;padding:4px 8px;border-radius:10px;pointer-events:none}
+  .controles{background:rgba(255,248,236,.97);border:3px solid var(--choco);border-radius:18px;padding:10px 12px;margin-top:10px;display:grid;grid-template-columns:1fr 1fr auto;gap:10px 14px;align-items:center}
+  .controles label{font-weight:800;font-size:14px;display:flex;flex-direction:column;gap:2px}
+  .controles label b{color:var(--rosa-dk);font-size:18px}
+  .controles input[type=range]{width:100%;accent-color:#e2457f;height:28px}
+  .ajuste{display:flex;gap:4px;align-items:center}
+  .ajuste button{width:34px;height:34px;border-radius:10px;border:2px solid #e8d5bd;background:#fff;font-weight:900;font-size:18px;color:#3b1f0d}
+  #b-lancar{font-size:18px;padding:14px 18px}
+  #b-lancar:disabled{opacity:.5}
+  @media (max-width:560px){.controles{grid-template-columns:1fr 1fr}.controles #b-lancar{grid-column:1/3}}
+  .msg{font-weight:800;text-align:center;min-height:1.3em;margin:8px 0 0}
+  .campo{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid #e8d5bd;margin:4px 0 10px}
+  .codigo{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--rosa-dk)}
+  .jd-caixa{max-height:92vh;overflow:auto}
+  .modos-jogo{display:grid;gap:8px;margin:10px 0}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 10px}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .dif{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .dif .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Catapulta Doce<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="placar">
+    <div class="jog" id="j0"><div class="foto" id="f0"></div><span id="n0">Jogador 1</span><span class="pts" id="p0">0</span></div>
+    <div class="jog" id="j1"><span class="pts" id="p1">0</span><span id="n1">Jogador 2</span><div class="foto" id="f1"></div></div>
+  </div>
+  <div class="palco"><canvas id="tela-jogo" width="900" height="500" aria-label="Campo da catapulta"></canvas><div class="info" id="info"></div></div>
+  <div class="controles" id="controles">
+    <label>📐 Ângulo: <b><span id="v-ang">45</span>°</b>
+      <div class="ajuste"><button type="button" data-a="-1" aria-label="Diminuir ângulo">−</button><input type="range" id="ang" min="5" max="85" value="45" /><button type="button" data-a="1" aria-label="Aumentar ângulo">+</button></div></label>
+    <label>💪 Força: <b><span id="v-for">60</span></b>
+      <div class="ajuste"><button type="button" data-f="-1" aria-label="Diminuir força">−</button><input type="range" id="for" min="10" max="100" value="60" /><button type="button" data-f="1" aria-label="Aumentar força">+</button></div></label>
+    <button type="button" class="jd-btn" id="b-lancar">🚀 Lançar!</button>
+  </div>
+  <p class="msg" id="msg"></p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🏰 Catapulta Doce</h2>
+    <div id="tela-p">
+      <p>Cada um tem uma <b>torre de doces</b>, uma de cada lado do vale. Ajuste o <b>ângulo</b> e a <b>força</b>, preste atenção no <b>vento</b> 🌬️ e lance a bala de caramelo por cima das montanhas!</p>
+      <ul style="text-align:left">
+        <li>🎯 Acertou a torre do outro: <b>1 ponto</b>. Ganha quem fizer <b>3 pontos</b>.</li>
+        <li>🗺️ A cada acerto, <b>o terreno, a distância e o vento mudam</b>: é preciso calcular tudo de novo!</li>
+        <li>👀 No modo online, os dois veem o lançamento um do outro.</li>
+      </ul>
+      <label for="nome"><b>Seu nome</b></label>
+      <input class="campo" id="nome" maxlength="16" placeholder="Ex.: Bia" />
+      <p style="margin:0"><b>Quem opera a sua catapulta?</b></p>
+      <div class="escolha" id="escolha"></div>
+      <div class="modos-jogo" id="modos-jogo">
+        <button type="button" class="jd-btn" data-m="online">📲 Desafiar um colega online</button>
+        <button type="button" class="jd-btn choco" data-m="local">👫 Dois no mesmo aparelho</button>
+        <button type="button" class="jd-btn claro" data-m="cpu">🤖 Contra o computador</button>
+      </div>
+      <p class="msg" id="msg-tela" style="color:#c62828"></p>
+    </div>
+    <div class="jd-acoes" id="tela-acoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script src="/assets/js/jogos-online.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, G = 0.22, VMAX = 17, META = 3;
+  const IDS = JD.TURMA.map(([id]) => id), nomesT = Object.fromEntries(JD.TURMA);
+  const imgs = {}; IDS.forEach((id) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+
+  let modo = null, eu = 0, nomes = ['Jogador 1', 'Jogador 2'], pers = ['brigadeirao', 'chicletina'], partida = null, codigo = 'LOCAL';
+  let pontos = [0, 0], rodada = 0, vez = 0, mapa = null, voo = null, rastros = [[], []], acabou = false, dif = 'medio', cpuTent = 0, explosoes = [];
+  let meu = JD.ler('catapulta:personagem', 'brigadeirao');
+
+  // ---------- sorteio repetível (os dois aparelhos montam o mesmo terreno) ----------
+  function gerador(txt) { let h = 2166136261; for (const ch of txt) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+  function novoMapa() {
+    const rnd = gerador(codigo + ':' + rodada);
+    const xA = 50 + rnd() * 110, xB = W - 50 - rnd() * 110;
+    const picos = 2 + Math.floor(rnd() * 3), alturaMonte = 120 + rnd() * 170, larguraMonte = 90 + rnd() * 140, centro = W / 2 + (rnd() - 0.5) * 180;
+    const fases = [rnd() * 6, rnd() * 6, rnd() * 6], amp = [18 + rnd() * 25, 8 + rnd() * 12, 4 + rnd() * 6];
+    const chao = []; const base = H - 70;
+    for (let x = 0; x <= W; x += 4) {
+      let y = base - amp[0] * Math.sin(x / 140 + fases[0]) - amp[1] * Math.sin(x / 47 + fases[1]) - amp[2] * Math.sin(x / 19 + fases[2]);
+      const d = (x - centro) / larguraMonte; y -= alturaMonte * Math.exp(-d * d * 1.6);
+      if (picos > 2) { const d2 = (x - centro - larguraMonte * 0.9) / (larguraMonte * 0.6); y -= alturaMonte * 0.45 * Math.exp(-d2 * d2 * 2); }
+      chao.push(Math.min(H - 20, Math.max(H * 0.25, y)));
+    }
+    // aplaina onde ficam as torres
+    [xA, xB].forEach((tx) => { const yb = chao[Math.round(tx / 4)]; for (let k = -10; k <= 10; k++) { const i = Math.round(tx / 4) + k; if (chao[i] !== undefined) chao[i] = yb; } });
+    const vento = Math.round((rnd() - 0.5) * 2 * Math.min(12, 3 + rodada * 2)) / 10;   // -1.2 .. +1.2
+    return { chao, torres: [{ x: xA, y: chao[Math.round(xA / 4)] }, { x: xB, y: chao[Math.round(xB / 4)] }], vento, nuvens: [0, 1, 2, 3].map(() => ({ x: rnd() * W, y: 30 + rnd() * 90, s: 0.6 + rnd() * 0.8 })) };
+  }
+  const chaoEm = (x) => { const i = x / 4, a = Math.floor(i), b = Math.min(mapa.chao.length - 1, a + 1); if (a < 0 || a >= mapa.chao.length) return H; return mapa.chao[a] + (mapa.chao[b] - mapa.chao[a]) * (i - a); };
+
+  // ---------- física (a mesma conta nos dois aparelhos) ----------
+  function boca(lado) { const t = mapa.torres[lado]; return { x: t.x + (lado === 0 ? 22 : -22), y: t.y - 78 }; }
+  function simular(lado, ang, forca, guardar) {
+    const o = boca(lado), dir = lado === 0 ? 1 : -1, rad = (ang * Math.PI) / 180, v = (forca / 100) * VMAX;
+    let x = o.x, y = o.y, vx = Math.cos(rad) * v * dir, vy = -Math.sin(rad) * v; const pts = [];
+    const alvo = mapa.torres[1 - lado], meuT = mapa.torres[lado];
+    for (let i = 0; i < 2000; i++) {
+      vx += mapa.vento * 0.012; vy += G; x += vx; y += vy;
+      if (guardar) pts.push([x, y]);
+      if (Math.abs(x - alvo.x) < 26 && y > alvo.y - 92 && y < alvo.y + 4) return { res: 'acerto', x, y, pts };
+      if (i > 8 && Math.abs(x - meuT.x) < 22 && y > meuT.y - 80 && y < meuT.y) return { res: 'propria', x, y, pts };
+      if (x < -40 || x > W + 40) return { res: 'fora', x, y, pts };
+      if (y >= chaoEm(x)) return { res: 'chao', x, y: chaoEm(x), pts };
+    }
+    return { res: 'fora', x, y, pts };
+  }
+
+  // ---------- jogadas ----------
+  function lancar() {
+    if (acabou || voo || trocando || !minhaVez()) return;
+    const ang = +$('ang').value, f = +$('for').value;
+    const r = simular(vez, ang, f, false);
+    const j = { t: 'tiro', a: ang, f, res: r.res, r: rodada };
+    JD.som('clique');
+    if (modo === 'online') { partida.enviar(j).catch(() => { $('msg').textContent = '⚠️ Não consegui enviar. Tente de novo.'; }); }
+    aplicar(vez, j);
+  }
+  function aplicar(lado, j) {
+    if (j.t !== 'tiro') return;
+    if (j.r !== undefined && j.r > rodada) trocaMapa(j.r);
+    const sim = simular(lado, j.a, j.f, true);
+    rastros[lado] = sim.pts.filter((_, i) => i % 3 === 0);
+    voo = { lado, pts: sim.pts, i: 0, res: j.res || sim.res, fim: sim, a: j.a, f: j.f };
+    desenharPainel();
+  }
+  function aterrissou() {
+    const { lado, res, fim, a, f } = voo; voo = null;
+    explosoes.push({ x: fim.x, y: fim.y, k: 0, forte: res === 'acerto' });
+    const quem = nomes[lado];
+    if (res === 'acerto') {
+      pontos[lado]++; JD.som('vitoria'); if (modo !== 'online' || lado === eu) JD.confete();
+      $('msg').textContent = `🎯 ${quem} acertou a torre! (${a}° e força ${f})`;
+      if (pontos[lado] >= META) { acabou = true; desenharPainel(); setTimeout(fimDeJogo, 1200); return; }
+      const alvo = rodada + 1; trocando = true; desenharPainel(); setTimeout(() => trocaMapa(alvo), 1800);
+    } else {
+      JD.som(res === 'propria' ? 'erro' : 'move');
+      $('msg').textContent = res === 'propria' ? `😅 ${quem} acertou a própria torre! (não vale ponto)` : res === 'fora' ? `💨 ${quem} jogou longe demais! (${a}°, força ${f})` : `💥 ${quem} errou. (${a}°, força ${f})`;
+      vez = 1 - lado; desenharPainel(); quemJoga();
+    }
+  }
+  let trocando = false;
+  function trocaMapa(alvo) {
+    trocando = false;
+    if (rodada >= alvo) return;
+    rodada = alvo; mapa = novoMapa(); rastros = [[], []]; vez = rodada % 2; cpuTent = 0;
+    $('msg').textContent = '🗺️ Terreno novo! Vento e distância mudaram. Calcule de novo.'; desenharPainel(); quemJoga();
+  }
+  function quemJoga() { if (modo === 'cpu' && vez === 1 && !acabou) setTimeout(cpuJoga, 900); }
+  const minhaVez = () => (modo === 'local' ? true : vez === eu);
+
+  // ---------- computador: vai calibrando a mira a cada tentativa ----------
+  function cpuJoga() {
+    if (acabou || vez !== 1 || voo || trocando) return;
+    let melhor = null, md = 1e9;
+    for (let a = 25; a <= 75; a += 2) for (let f = 25; f <= 100; f += 2) {
+      const r = simular(1, a, f, false); const d = r.res === 'acerto' ? 0 : Math.abs(r.x - mapa.torres[0].x) + (r.res === 'propria' ? 500 : 0);
+      if (d < md) { md = d; melhor = [a, f]; }
+    }
+    const erro = { facil: 14, medio: 9, dificil: 5 }[dif] * Math.max(0.15, 1 - cpuTent * 0.25); cpuTent++;
+    const a = Math.max(5, Math.min(85, Math.round(melhor[0] + (Math.random() - 0.5) * erro)));
+    const f = Math.max(10, Math.min(100, Math.round(melhor[1] + (Math.random() - 0.5) * erro * 1.6)));
+    aplicar(1, { t: 'tiro', a, f, res: simular(1, a, f, false).res });
+  }
+
+  // ---------- desenho ----------
+  function rosto(id, x, y, r) {
+    const im = imgs[id]; cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.closePath(); cx.fillStyle = '#fff'; cx.fill(); cx.clip();
+    if (im && im.complete && im.naturalWidth) { const l = im.naturalWidth / 2.6, sy = (im.naturalHeight - l) * 0.17; cx.drawImage(im, (im.naturalWidth - l) / 2, sy, l, l, x - r, y - r, r * 2, r * 2); }
+    cx.restore(); cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
+  }
+  function torre(lado, t) {
+    const T = mapa.torres[lado], x = T.x, y = T.y, cor = lado === 0 ? '#e84a7f' : '#4fc3f7';
+    // torre de doces (camadas de bolo)
+    cx.fillStyle = '#6d4c41'; cx.fillRect(x - 24, y - 30, 48, 30);
+    cx.fillStyle = '#fff3e0'; cx.fillRect(x - 24, y - 33, 48, 6);
+    cx.fillStyle = cor; cx.fillRect(x - 19, y - 58, 38, 26); cx.fillStyle = '#fff'; for (let k = -18; k < 19; k += 9) { cx.beginPath(); cx.arc(x + k + 4, y - 58, 4.5, 0, Math.PI); cx.fill(); }
+    cx.fillStyle = '#ffd54f'; cx.fillRect(x - 14, y - 80, 28, 22);
+    // braço da catapulta
+    const ang = (lado === vez && !voo && !acabou ? +$('ang').value : 40) * Math.PI / 180, dir = lado === 0 ? 1 : -1;
+    cx.save(); cx.translate(x, y - 80); cx.rotate(dir * -ang + (dir < 0 ? Math.PI : 0)); cx.fillStyle = '#8d5a3b'; cx.fillRect(0, -4, 30, 8); cx.fillStyle = '#c62828'; cx.beginPath(); cx.arc(30, 0, 7, 0, 7); cx.fill(); cx.restore();
+    rosto(pers[lado], x, y - 104, 24);
+    // bandeirinha
+    cx.strokeStyle = '#5c3317'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 20 * dir, y - 80); cx.lineTo(x - 20 * dir, y - 118); cx.stroke(); cx.fillStyle = cor; cx.beginPath(); cx.moveTo(x - 20 * dir, y - 118); cx.lineTo(x - 20 * dir - 16 * dir, y - 111); cx.lineTo(x - 20 * dir, y - 104); cx.fill();
+  }
+  function desenhar(t) {
+    if (!mapa) { cx.fillStyle = '#87ceeb'; cx.fillRect(0, 0, W, H); return; }
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6ec6ff'); g.addColorStop(1, '#ffe0f0'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // nuvens indo com o vento
+    mapa.nuvens.forEach((n) => { const x = ((n.x + t / 1000 * mapa.vento * 40) % (W + 200) + W + 200) % (W + 200) - 100; cx.fillStyle = 'rgba(255,255,255,.85)'; [[0, 0, 26], [24, -8, 22], [46, 2, 20], [22, 8, 24]].forEach(([dx, dy, r]) => { cx.beginPath(); cx.arc(x + dx * n.s, n.y + dy * n.s, r * n.s, 0, 7); cx.fill(); }); });
+    // montanhas de chocolate com cobertura
+    cx.beginPath(); cx.moveTo(0, H); mapa.chao.forEach((y, i) => cx.lineTo(i * 4, y)); cx.lineTo(W, H); cx.closePath();
+    const gc = cx.createLinearGradient(0, H * 0.25, 0, H); gc.addColorStop(0, '#8d5a3b'); gc.addColorStop(1, '#4e2a12'); cx.fillStyle = gc; cx.fill();
+    cx.beginPath(); mapa.chao.forEach((y, i) => (i ? cx.lineTo(i * 4, y) : cx.moveTo(0, y))); cx.strokeStyle = '#ff8fb8'; cx.lineWidth = 8; cx.stroke();
+    for (let i = 0; i < mapa.chao.length; i += 7) { cx.fillStyle = ['#ffd54f', '#4fd1c5', '#fff', '#b388ff'][i % 4]; cx.fillRect(i * 4, mapa.chao[i] + 6 + (i % 3) * 5, 5, 3); }
+    // rastro do último lançamento de cada um (para ajustar a mira)
+    [0, 1].forEach((l) => { cx.fillStyle = l === 0 ? 'rgba(232,74,127,.55)' : 'rgba(41,121,255,.55)'; rastros[l].forEach(([x, y]) => { if (!voo || voo.lado !== l) { cx.beginPath(); cx.arc(x, y, 2, 0, 7); cx.fill(); } }); });
+    torre(0, t); torre(1, t);
+    // bala voando
+    if (voo) {
+      const passo = 3;
+      for (let k = 0; k < passo && voo; k++) { voo.i++; if (voo.i >= voo.pts.length) { aterrissou(); break; } }
+      if (voo) { const [x, y] = voo.pts[voo.i]; cx.fillStyle = 'rgba(0,0,0,.2)'; for (let k = Math.max(0, voo.i - 40); k < voo.i; k += 4) { const [a, b] = voo.pts[k]; cx.beginPath(); cx.arc(a, b, 2, 0, 7); cx.fill(); }
+        cx.fillStyle = '#ff9800'; cx.beginPath(); cx.arc(x, y, 8, 0, 7); cx.fill(); cx.fillStyle = '#fff3e0'; cx.beginPath(); cx.arc(x - 2.5, y - 2.5, 3, 0, 7); cx.fill(); }
+    }
+    explosoes = explosoes.filter((e) => (e.k += 0.04) < 1);
+    explosoes.forEach((e) => { const r = (e.forte ? 60 : 30) * e.k; cx.globalAlpha = 1 - e.k; cx.fillStyle = e.forte ? '#ffeb3b' : '#ffb74d'; cx.beginPath(); cx.arc(e.x, e.y, r, 0, 7); cx.fill(); for (let i = 0; i < 8; i++) { const a = (i / 8) * 7; cx.fillStyle = ['#ff6fa5', '#ffd54f', '#4fd1c5'][i % 3]; cx.fillRect(e.x + Math.cos(a) * r * 1.3, e.y + Math.sin(a) * r * 1.3, 5, 5); } cx.globalAlpha = 1; });
+    // vento
+    const vv = mapa.vento; cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(W - 250, 10, 240, 48); cx.fillStyle = '#fff'; cx.font = '900 26px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(vv === 0 ? '🌬️ Sem vento' : `🌬️ Vento ${vv > 0 ? '→' : '←'} ${Math.abs(vv).toFixed(1)}`, W - 130, 43);
+  }
+  function loop(t) { desenhar(t); requestAnimationFrame(loop); }
+
+  function desenharPainel() {
+    [0, 1].forEach((i) => { $('n' + i).textContent = nomes[i]; $('p' + i).textContent = pontos[i]; $('f' + i).style.backgroundImage = `url(${JD.img(pers[i])})`; $('j' + i).classList.toggle('vez', vez === i && !acabou); });
+    const posso = !acabou && !voo && !trocando && minhaVez() && !(modo === 'cpu' && vez === 1);
+    $('b-lancar').disabled = !posso;
+    $('info').textContent = mapa ? `Rodada ${rodada + 1} · Vez de ${nomes[vez]}${modo === 'local' ? '' : vez === eu ? ' (você)' : ''}` : '';
+    if (!voo && !acabou && !posso) $('msg').dataset.espera = '1';
+  }
+
+  // ---------- controles ----------
+  const atualiza = () => { $('v-ang').textContent = $('ang').value; $('v-for').textContent = $('for').value; };
+  ['ang', 'for'].forEach((id) => $(id).addEventListener('input', atualiza));
+  document.querySelectorAll('.ajuste button').forEach((b) => b.onclick = () => { const id = b.dataset.a ? 'ang' : 'for', d = +(b.dataset.a || b.dataset.f); $(id).value = +$(id).value + d; atualiza(); });
+  $('b-lancar').onclick = lancar;
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    if (e.key === 'ArrowUp') { $('ang').value = +$('ang').value + 1; atualiza(); e.preventDefault(); }
+    if (e.key === 'ArrowDown') { $('ang').value = +$('ang').value - 1; atualiza(); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { $('for').value = +$('for').value + 1; atualiza(); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { $('for').value = +$('for').value - 1; atualiza(); e.preventDefault(); }
+    if (e.key === 'Enter' || e.key === ' ') { lancar(); e.preventDefault(); }
+  });
+
+  // ---------- início, telas e online ----------
+  const esc = $('escolha');
+  IDS.forEach((id) => { const b = document.createElement('button'); b.type = 'button'; b.title = nomesT[id]; b.setAttribute('aria-label', nomesT[id]); b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === meu)); b.onclick = () => { meu = id; esc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); }; esc.appendChild(b); });
+  function tela(t, html, botoes) {
+    $('tela-t').textContent = t; $('tela-p').innerHTML = html; const ac = $('tela-acoes'); ac.innerHTML = '';
+    (botoes || []).forEach(([txt, fn, cls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jd-btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; ac.appendChild(b); });
+    if (/venceu|acabou/i.test(t) && window.RedesIrmandade) { const d = document.createElement('div'); d.className = 'rd-fim'; d.innerHTML = '<p class="rd-tit">💛 Curtiu? Siga a Irmandade para ver as novidades e os jogos novos!</p>'; d.appendChild(window.RedesIrmandade.botoes(true)); $('tela-p').appendChild(d); }
+    $('tela').classList.add('ativa');
+  }
+  function fimDeJogo() {
+    const v = pontos[0] > pontos[1] ? 0 : 1;
+    const euVenci = modo === 'local' ? true : v === eu;
+    if (euVenci) { JD.som('vitoria'); JD.confete(); } else JD.som('derrota');
+    tela(`🏆 ${nomes[v]} venceu!`, `<p>${nomes[0]} <b>${pontos[0]}</b> × <b>${pontos[1]}</b> ${nomes[1]}</p>`, [['↺ Jogar de novo', () => (location.href = location.pathname)]]);
+  }
+  $('nome').value = JD.ler('catapulta:nome', '');
+  const codigoUrl = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  if (codigoUrl) { $('modos-jogo').innerHTML = `<p>Você foi desafiado na sala <span class="codigo">${codigoUrl}</span>!</p><button type="button" class="jd-btn" id="b-entrar">▶ Aceitar o desafio</button>`; $('b-entrar').onclick = () => entrar(codigoUrl); }
+  else $('modos-jogo').querySelectorAll('button').forEach((b) => b.onclick = () => escolhe(b.dataset.m));
+  function pegaNome() { const n = $('nome').value.trim(); if (!n) { $('msg-tela').textContent = 'Escreva seu nome 🙂'; $('nome').focus(); return null; } JD.gravar('catapulta:nome', n); JD.gravar('catapulta:personagem', meu); return n; }
+  function comecar() { $('tela').classList.remove('ativa'); pontos = [0, 0]; rodada = 0; vez = 0; acabou = false; mapa = novoMapa(); rastros = [[], []]; desenharPainel(); quemJoga(); }
+  function escolhe(m) {
+    const n = pegaNome(); if (!n) return;
+    if (m === 'local') {
+      tela('👫 Dois no mesmo aparelho', `<label><b>Nome do segundo jogador</b></label><input class="campo" id="nome2" maxlength="16" placeholder="Ex.: Caio" />`, [['▶ Começar', () => { modo = 'local'; nomes = [n, (document.getElementById('nome2').value || '').trim() || 'Jogador 2']; pers = [meu, IDS.filter((x) => x !== meu)[Math.floor(Math.random() * (IDS.length - 1))]]; codigo = 'L' + Date.now(); comecar(); }]]);
+      return;
+    }
+    if (m === 'cpu') {
+      tela('🤖 Contra o computador', '<p>Quão esperto o computador deve ser?</p><div class="dif" id="dif"><button type="button" class="jd-btn claro" data-d="facil">😊 Fácil</button><button type="button" class="jd-btn claro" data-d="medio" aria-pressed="true">😎 Médio</button><button type="button" class="jd-btn claro" data-d="dificil">🔥 Difícil</button></div>', [['▶ Começar', () => { modo = 'cpu'; eu = 0; nomes = [n, '🤖 Computador']; const outro = IDS.filter((x) => x !== meu); pers = [meu, outro[Math.floor(Math.random() * outro.length)]]; codigo = 'C' + Date.now(); comecar(); }]]);
+      document.querySelectorAll('#dif button').forEach((b) => b.onclick = () => { dif = b.dataset.d; document.querySelectorAll('#dif button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+      return;
+    }
+    modo = 'online'; partida = new JDOnline.Partida('catapulta'); $('msg-tela').textContent = 'Criando a sala…';
+    partida.criar(n + '~' + IDS.indexOf(meu)).then((info) => {
+      eu = info.lado; codigo = info.codigo; history.replaceState(null, '', '?sala=' + info.codigo); nomes = [n, 'Esperando…']; pers = [meu, 'chicletina'];
+      tela('📲 Desafio criado!', `<p>Sala <span class="codigo">${info.codigo}</span></p><p>Mande o link para o colega aceitar o desafio. A partida começa quando ele entrar.</p>`, [['📲 Chamar pelo WhatsApp', () => partida.compartilhar('🏰 Catapulta Doce')]]);
+      ouvir();
+    }).catch((e) => { $('msg-tela').textContent = e.message || 'Não consegui criar a sala.'; });
+  }
+  function entrar(c) {
+    const n = pegaNome(); if (!n) return;
+    modo = 'online'; partida = new JDOnline.Partida('catapulta'); $('msg-tela').textContent = 'Entrando…';
+    partida.entrar(c, n + '~' + IDS.indexOf(meu)).then((info) => { eu = info.lado; codigo = info.codigo; ouvir(); })
+      .catch((e) => { $('msg-tela').textContent = e.status === 404 ? 'Esse desafio não existe mais.' : e.status === 409 ? 'Essa sala já tem dois jogadores.' : (e.message || 'Não consegui entrar.'); });
+  }
+  let comecou = false;
+  function ouvir() {
+    partida.ouvir((st, novas) => {
+      if (st.perdida) { tela('Sala encerrada', '<p>Esse desafio não existe mais.</p>', [['↺ Recomeçar', () => (location.href = location.pathname)]]); return; }
+      if (st.nomes) st.nomes.forEach((x, i) => { if (!x) return; const [nm, k] = x.split('~'); nomes[i] = nm; if (IDS[+k]) pers[i] = IDS[+k]; });
+      if (st.jogadores === 2 && !comecou) { comecou = true; $('tela').classList.remove('ativa'); pontos = [0, 0]; rodada = 0; vez = 0; mapa = novoMapa(); JD.som('vitoria'); }
+      // jogadas: as minhas já estão na tela; as do colega eu assisto (ao recarregar, refaço tudo sem animação)
+      novas.forEach((j) => {
+        if (j.lado === eu && voo) return;
+        if (voo) { while (voo) { voo.i = voo.pts.length; aterrissouRapido(); } }
+        aplicar(j.lado, j.jogada);
+      });
+      if (st.fim && st.fim.startsWith('desistiu') && !acabou) { acabou = true; tela('🚪 O desafio acabou', '<p>O outro jogador saiu.</p>', [['↺ Novo desafio', () => (location.href = location.pathname)]]); }
+      desenharPainel();
+    });
+  }
+  function aterrissouRapido() { aterrissou(); }
+  atualiza(); requestAnimationFrame(loop);
+  window.__cata = { get mapa() { return mapa; }, get vez() { return vez; }, get pontos() { return pontos; }, get voo() { return voo; }, get acabou() { return acabou; }, get eu() { return eu; }, simular, lancarCom: (a, f) => { $('ang').value = a; $('for').value = f; atualiza(); lancar(); } };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
