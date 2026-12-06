@@ -38,16 +38,16 @@
     <div id="tela-p">
       <p>A turma da Doce Confusão ficou presa em bolhas de açúcar! Ajude a soltar todo mundo:</p>
       <ul style="text-align:left">
-        <li>🎯 Mire e lance a bolha. Ela quica nas paredes!</li>
+        <li>🎯 Mire e lance a bolha. Ela quica nas paredes! A linha que mostra o caminho aparece sempre no fácil, só de vez em quando no médio e nunca no difícil.</li>
         <li>🫧 Junte <b>3 ou mais personagens iguais</b> para estourar.</li>
         <li>🍬 Quem ficar pendurado, sem nada segurando, <b>cai também</b> e vale pontos em dobro!</li>
         <li>⬇️ De tempos em tempos a turma desce uma fileira. Se chegar na linha de baixo, perde um ❤️.</li>
       </ul>
     </div>
     <div class="modos" id="modos">
-      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️</button>
-      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️</button>
-      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️</button>
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️ · com mira</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️ · mira às vezes</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️ · sem mira</button>
     </div>
     <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Jogar</button></div>
   </div>
@@ -88,7 +88,7 @@
     grade = []; par = 0; topo = TOPO0; tiros = 0; bola = null; caindo = []; estouros = [];
     const linhas = Math.min(10, m.linhas + Math.floor((fase - 1) / 2));
     for (let r = 0; r < linhas; r++) { garanteLinha(r); for (let c = 0; c < colsDa(r); c++) grade[r][c] = Math.random() < 0.55 && c > 0 && grade[r][c - 1] !== null ? grade[r][c - 1] : Math.floor(Math.random() * nTipos); }
-    atual = sorteiaTipo(); prox = sorteiaTipo(); hud();
+    atual = sorteiaTipo(); prox = sorteiaTipo(); sorteiaGuia(); hud();
   }
 
   // ---------- tiro ----------
@@ -97,7 +97,11 @@
     const v = 13;
     bola = { x: ATIRADOR.x, y: ATIRADOR.y, vx: Math.cos(mira) * v, vy: Math.sin(mira) * v, t: atual };
     atual = prox; prox = sorteiaTipo(); JD.som('clique');
+    sorteiaGuia();
   }
+  // linha guia: fácil sempre; médio de vez em quando; difícil nunca (pedido do Rogério)
+  let guia = true;
+  function sorteiaGuia() { guia = modo === 'facil' ? true : modo === 'medio' ? Math.random() < 0.35 : false; }
   function trocar() { if (!jogando || bola) return; [atual, prox] = [prox, atual]; JD.som('move'); }
 
   function encaixa() {
@@ -225,7 +229,7 @@
     estouros = estouros.filter((e) => (e.k += dt * 3) < 1); estouros.forEach((e) => { bolha(e.x, e.y, e.t, (R - 1) * (1 + e.k * 0.6), 1 - e.k); });
     caindo.forEach((q) => { q.vy += 0.5 * k; q.x += q.vx * k; q.y += q.vy * k; bolha(q.x, q.y, q.t, R - 1); }); caindo = caindo.filter((q) => q.y < H + R);
     // atirador
-    if (jogando && !bola) linhaMira();
+    if (jogando && !bola && guia) linhaMira();
     cx.save(); cx.translate(ATIRADOR.x, ATIRADOR.y); cx.rotate(mira + Math.PI / 2); cx.fillStyle = '#ffd54f'; cx.fillRect(-7, -48, 14, 30); cx.restore();
     cx.fillStyle = '#5c3317'; cx.beginPath(); cx.arc(ATIRADOR.x, ATIRADOR.y, R + 10, 0, 7); cx.fill();
     bolha(ATIRADOR.x, ATIRADOR.y, atual, R);
@@ -252,7 +256,7 @@
   });
   $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => { modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
   hud(); requestAnimationFrame(passo);
-  window.__bolhas = { get grade() { return grade; }, get pontos() { return pontos; }, get vidas() { return vidas; }, get fase() { return fase; }, get atual() { return atual; }, get jogando() { return jogando; }, get bola() { return bola; }, mirarPara: (x, y) => apontar({ x, y }), lancar, pos };
+  window.__bolhas = { get guia() { return guia; }, get grade() { return grade; }, get pontos() { return pontos; }, get vidas() { return vidas; }, get fase() { return fase; }, get atual() { return atual; }, get jogando() { return jogando; }, get bola() { return bola; }, mirarPara: (x, y) => apontar({ x, y }), lancar, pos };
 })();
 </script>
 <script src="/assets/js/redes.js"></script>
