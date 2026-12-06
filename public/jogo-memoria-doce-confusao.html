@@ -52,14 +52,20 @@
   }
   .niveis button[aria-pressed="false"]{background:#fff;color:var(--choco);box-shadow:0 4px 0 #d9c3a8;border:2px solid #e8d5bd}
   .niveis button:active,.btn-doce:active{transform:translateY(3px);box-shadow:none}
-  .placar{display:flex;gap:16px;font-weight:700;font-size:16px}
+  .placar{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-weight:700;font-size:16px}
+  #chances{flex-basis:100%;text-align:center;letter-spacing:2px}
   .placar span b{color:var(--rosa-dk);font-size:20px}
 
   .tabuleiro{
-    --cols:4;
-    display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:clamp(6px,1.4vw,14px);
+    --cols:4;--rows:3;--gap:clamp(6px,1.4vw,14px);
+    display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap);
     max-width:min(100%,calc(var(--cols) * 150px));margin:0 auto;
   }
+  .tabuleiro > .carta{width:calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols))}
+  /* no Difícil a turma toda cabe na tela sem rolar */
+  .tabuleiro.cheio{max-width:min(100%,calc(var(--cols) * 150px),calc((100vh - 250px) / var(--rows) / 1.625 * var(--cols)))}
+  .tabuleiro.cheio .verso .doce{font-size:clamp(16px,4vw,40px)}
+  .tabuleiro.cheio .verso .marca{font-size:clamp(6px,1.4vw,12px)}
   .carta{
     position:relative;aspect-ratio:320/520;border:0;padding:0;background:none;cursor:pointer;
     perspective:900px;-webkit-tap-highlight-color:transparent;
@@ -132,13 +138,13 @@
     <div class="niveis" role="group" aria-label="Nível">
       <button type="button" data-pares="6" aria-pressed="true">🍬 Fácil</button>
       <button type="button" data-pares="8" aria-pressed="false">🍭 Médio</button>
-      <button type="button" data-pares="12" aria-pressed="false">🍫 Difícil</button>
-      <button type="button" data-pares="17" aria-pressed="false">🎉 Turma toda</button>
+      <button type="button" data-pares="17" data-chances="5" aria-pressed="false">🔥 Difícil</button>
     </div>
     <div class="placar" aria-live="polite">
       <span>Jogadas: <b id="jogadas">0</b></span>
       <span>Pares: <b id="pares">0</b>/<b id="total">6</b></span>
       <span>⏱ <b id="tempo">0:00</b></span>
+      <span id="chances" hidden></span>
     </div>
     <button type="button" class="btn-doce" id="reiniciar">🔄 Novo jogo</button>
   </section>
@@ -178,6 +184,7 @@
   const tab = $("tabuleiro"), elJog = $("jogadas"), elPares = $("pares"), elTotal = $("total"),
         elTempo = $("tempo"), aviso = $("aviso"), vitoria = $("vitoria");
 
+  let chancesMax = 0, chances = 0, vistas = new Set(), tentativa = 1;
   let paresTotal = 6, abertas = [], travado = false, jogadas = 0, achados = 0, inicio = 0, timer = null;
 
   // pré-carrega as imagens para a carta não aparecer vazia ao virar
@@ -192,7 +199,12 @@
     if (nCartas <= 12) return larg < 560 ? 3 : 4;
     if (nCartas <= 16) return 4;
     if (nCartas <= 24) return larg < 560 ? 4 : 6;
+    if (nCartas === 34) return larg < 560 ? 6 : larg < 900 ? 7 : 9;
     return larg < 560 ? 5 : larg < 900 ? 6 : 7;
+  }
+  function ajusta(n) {
+    const c = colunas(n); tab.style.setProperty("--cols", c); tab.style.setProperty("--rows", Math.ceil(n / c));
+    tab.classList.toggle("cheio", n > 24);
   }
   function fmt(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function para() { clearInterval(timer); timer = null; }
@@ -203,14 +215,16 @@
     elJog.textContent = 0; elPares.textContent = 0; elTotal.textContent = paresTotal; elTempo.textContent = "0:00";
     aviso.textContent = "Vire duas cartas e encontre os pares!";
     vitoria.classList.remove("ativa");
+    chances = chancesMax; vistas = new Set(); mostraChances();
+    if (chancesMax) aviso.textContent = `Difícil: a turma toda e só ${chancesMax} chances. Errou uma carta que já tinha visto, perde um ❤️. Acabou, recomeça com tudo embaralhado!`;
 
     const escolhidos = embaralha(TURMA.slice()).slice(0, paresTotal);
     const cartas = embaralha(escolhidos.concat(escolhidos));
-    tab.style.setProperty("--cols", colunas(cartas.length));
+    ajusta(cartas.length);
     tab.innerHTML = "";
     cartas.forEach(([id, nome], i) => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "carta"; b.dataset.id = id; b.dataset.nome = nome;
+      b.type = "button"; b.className = "carta"; b.dataset.id = id; b.dataset.nome = nome; b.dataset.pos = i;
       b.setAttribute("aria-label", "Carta virada para baixo");
       b.innerHTML =
         `<span class="giro">
@@ -222,6 +236,17 @@
     });
   }
 
+  function mostraChances() {
+    const el = $("chances"); el.hidden = !chancesMax;
+    el.textContent = chancesMax ? "❤️".repeat(chances) + "🤍".repeat(chancesMax - chances) : "";
+  }
+  function perdeu() {
+    para(); travado = true; tentativa++;
+    aviso.textContent = `💔 Acabaram as chances! Você achou ${achados} de ${paresTotal} pares. Embaralhando tudo de novo...`;
+    tab.querySelectorAll(".carta").forEach((x) => x.classList.add("virada"));
+    setTimeout(novoJogo, 2600);
+  }
+
   function vira(c) {
     if (travado || c.classList.contains("virada") || c.classList.contains("achou")) return;
     if (!inicio) { inicio = Date.now(); timer = setInterval(() => { elTempo.textContent = fmt(seg()); }, 1000); }
@@ -231,6 +256,8 @@
 
     jogadas++; elJog.textContent = jogadas;
     const [a, b] = abertas;
+    const jaVista = [a, b].some((x) => vistas.has(x.dataset.pos));
+    vistas.add(a.dataset.pos); vistas.add(b.dataset.pos);
     if (a.dataset.id === b.dataset.id) {
       a.classList.add("achou"); b.classList.add("achou");
       a.disabled = b.disabled = true;
@@ -240,6 +267,11 @@
     } else {
       travado = true;
       aviso.textContent = "Ops! Não é par. Tente de novo.";
+      if (chancesMax && jaVista) {
+        chances--; mostraChances();
+        aviso.textContent = chances ? `Essa você já tinha visto! Restam ${chances} ❤️.` : "Essa você já tinha visto!";
+        if (!chances) { setTimeout(perdeu, 700); return; }
+      }
       setTimeout(() => {
         a.classList.add("erro"); b.classList.add("erro");
         setTimeout(() => {
@@ -253,10 +285,10 @@
   function venceu() {
     para();
     const t = seg();
-    $("vit-resumo").textContent = `${jogadas} jogadas em ${fmt(t)}.`;
+    $("vit-resumo").textContent = `${jogadas} jogadas em ${fmt(t)}.` + (chancesMax ? ` Sobraram ${chances} ❤️ (tentativa nº ${tentativa}).` : "");
     let msg = "";
     try {
-      const chave = "memoria-doce-confusao-recorde-" + paresTotal;
+      const chave = "memoria-doce-confusao-recorde-" + paresTotal + (chancesMax ? "-dificil" : "");
       const rec = JSON.parse(localStorage.getItem(chave) || "null");
       if (!rec || jogadas < rec.jogadas || (jogadas === rec.jogadas && t < rec.tempo)) {
         localStorage.setItem(chave, JSON.stringify({ jogadas, tempo: t }));
@@ -289,14 +321,14 @@
   document.querySelectorAll(".niveis button").forEach((b) => {
     b.addEventListener("click", () => {
       document.querySelectorAll(".niveis button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      paresTotal = Number(b.dataset.pares);
+      paresTotal = Number(b.dataset.pares); chancesMax = Number(b.dataset.chances || 0); tentativa = 1;
       novoJogo();
     });
   });
-  $("reiniciar").addEventListener("click", novoJogo);
-  $("jogar-de-novo").addEventListener("click", novoJogo);
+  $("reiniciar").addEventListener("click", () => { tentativa = 1; novoJogo(); });
+  $("jogar-de-novo").addEventListener("click", () => { tentativa = 1; novoJogo(); });
   window.addEventListener("resize", () => {
-    const n = tab.children.length; if (n) tab.style.setProperty("--cols", colunas(n));
+    const n = tab.children.length; if (n) ajusta(n);
   });
 
   novoJogo();
