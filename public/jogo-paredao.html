@@ -95,6 +95,7 @@
   const decidoEu = (lado) => modo !== 'online' || lado === eu;
   function passo(dt) {
     if (!bola || congelada) return;
+    if (bola.passando && (bola.y < -40 || bola.y > H + 40)) return;   // passou do gol: espera o outro confirmar o ponto
     bola.x += bola.vx * dt; bola.y += bola.vy * dt;
     if (bola.x < BR) { bola.x = BR; bola.vx = Math.abs(bola.vx); JD.som('move'); }
     if (bola.x > W - BR) { bola.x = W - BR; bola.vx = -Math.abs(bola.vx); JD.som('move'); }
@@ -102,7 +103,14 @@
     const lado = rumoA(bola), linha = lado === 0 ? Y0 - PH / 2 - BR : Y1 + PH / 2 + BR;
     const chegou = lado === 0 ? bola.y >= linha : bola.y <= linha;
     if (!chegou) return;
-    if (!decidoEu(lado)) { bola.y = linha; congelada = true; return; }     // espera o outro aparelho dizer o que aconteceu
+    if (!decidoEu(lado)) {
+      // quem decide é o outro aparelho; enquanto a resposta não chega, mostro o que deve ter acontecido
+      // (pela última posição conhecida do travessão dele) e corrijo se a resposta for diferente
+      if (bola.passando) return;
+      if (Math.abs(bola.x - alvoX[lado]) <= PW / 2 + BR * 0.7) { rebate(lado, bola); bola.previsto = true; }
+      else bola.passando = true;
+      return;
+    }
     if (Math.abs(bola.x - px[lado]) <= PW / 2 + BR * 0.7) {
       rebate(lado, bola);
       if (modo === 'online') manda({ t: 'bate', x: bola.x, y: bola.y, vx: bola.vx, vy: bola.vy, v: bola.v });
@@ -141,19 +149,38 @@
   }
 
   // ---------- online ----------
-  const API = '/api/pong'; let sala = null, fila = [], desde = 0, enviando = false, online = [false, false], conectado = false;
+  const API = '/api/pong'; let sala = null, fila = [], desde = 0, enviando = false, online = [false, false], conectado = false, rtt = 0.2, cadeia = Promise.resolve();
   function post(u, c) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c || {}) }).then((r) => r.json().then((j) => { if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), { status: r.status }); return j; })); }
-  function manda(ev) { fila.push(ev); }
+  // eventos (saque, rebatida, ponto) saem na hora, um depois do outro
+  function manda(ev) {
+    cadeia = cadeia.then(() => post(API + '/' + sala.codigo + '/vez', { token: sala.token, x: px[eu] / W, ev: [ev], desde }).then(aplica)).catch(() => fila.push(ev));
+  }
+  function aplica(r) {
+    alvoX[1 - eu] = r.x * W; online = r.online;
+    r.nomes.forEach((n, i) => { if (n) nomes[i] = n; }); r.extra.forEach((x, i) => { if (IDS.includes(x)) pers[i] = x; });
+    const ini = r.total - r.ev.length;
+    r.ev.forEach((e, i) => { if (ini + i >= desde) recebe(e); });
+    desde = Math.max(desde, r.total);
+  }
+  // fica escutando os eventos do outro aparelho (o servidor responde assim que chega um)
+  async function escuta() {
+    if (!sala || acabou) return;
+    try {
+      const r = await fetch(API + '/' + sala.codigo + '/espera?token=' + encodeURIComponent(sala.token) + '&desde=' + desde, { cache: 'no-store' }).then((x) => x.json());
+      if (r && r.ev) aplica(r);
+      setTimeout(escuta, 0);
+    } catch (_) { setTimeout(escuta, 1000); }
+  }
   async function rede() {
     if (!sala || acabou && !fila.length) return;
     if (!enviando) {
       enviando = true;
       const ev = fila.splice(0, 10);
       try {
+        const t0 = performance.now();
         const r = await post(API + '/' + sala.codigo + '/vez', { token: sala.token, x: px[eu] / W, ev, desde });
-        alvoX[1 - eu] = r.x * W; online = r.online;
-        r.nomes.forEach((n, i) => { if (n) nomes[i] = n; }); r.extra.forEach((x, i) => { if (IDS.includes(x)) pers[i] = x; });
-        r.ev.forEach(recebe); desde = r.total;
+        rtt = rtt * 0.8 + ((performance.now() - t0) / 1000) * 0.2;
+        aplica(r);
         if (!conectado && online[0] && online[1]) { conectado = true; $('tela').classList.remove('ativa'); JD.som('vitoria'); esperandoSaque = 1.5; sacador = 0; }
         painel();
       } catch (e) { fila.unshift(...ev); if (e.status === 404) { acabou = true; tela('Sala encerrada', '<p>Esse desafio não existe mais.</p>', [['↺ Recomeçar', () => (location.href = location.pathname)]]); } }
@@ -162,7 +189,14 @@
     setTimeout(rede, 70);
   }
   function recebe(e) {
-    if (e.t === 'saque' || e.t === 'bate') { bola = { x: e.x, y: e.y, vx: e.vx, vy: e.vy, v: e.v }; congelada = false; esperandoSaque = 0; if (e.t === 'bate') { faiscas.push({ x: e.x, y: e.y, k: 0 }); JD.som('clique'); } }
+    if (e.t === 'saque' || e.t === 'bate') {
+      const jaVi = e.t === 'bate' && bola && bola.previsto;
+      bola = { x: e.x, y: e.y, vx: e.vx, vy: e.vy, v: e.v }; congelada = false; esperandoSaque = 0; rastro = [];
+      // a jogada aconteceu lá um pouquinho antes: adianto a bola esse tempinho
+      let t = Math.min(0.35, rtt);
+      while (t > 0) { const d = Math.min(t, 0.01); t -= d; bola.x += bola.vx * d; bola.y += bola.vy * d; if (bola.x < BR) { bola.x = BR; bola.vx = Math.abs(bola.vx); } if (bola.x > W - BR) { bola.x = W - BR; bola.vx = -Math.abs(bola.vx); } }
+      if (e.t === 'bate' && !jaVi) { faiscas.push({ x: e.x, y: e.y, k: 0 }); JD.som('clique'); }
+    }
     else if (e.t === 'ponto') marcar(e.p);
   }
 
@@ -261,7 +295,7 @@
       sala = i; eu = 0; modo = 'online'; pers[0] = meu; nomes[0] = n; history.replaceState(null, '', '?sala=' + i.codigo);
       try { sessionStorage.setItem('pong:' + i.codigo, JSON.stringify(i)); } catch (_) {}
       tela('📲 Desafio criado!', `<p>Sala <span class="codigo">${i.codigo}</span></p><p>Mande o link para o colega. A partida começa sozinha quando ele entrar.</p>`, [['📲 Chamar pelo WhatsApp', () => { const link = location.origin + location.pathname + '?sala=' + i.codigo, txt = '🏓 Paredão Doce: duvido você me vencer! Sala ' + i.codigo; if (navigator.share) navigator.share({ title: 'Paredão Doce', text: txt, url: link }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + link), '_blank', 'noopener'); }]]);
-      painel(); rede();
+      painel(); rede(); escuta();
     }).catch((e) => { $('msg-tela').textContent = e.message || 'Não consegui criar a sala.'; });
   }
   function entrar(c) {
@@ -270,7 +304,7 @@
     $('msg-tela').textContent = 'Entrando…';
     (salvo ? Promise.resolve(salvo) : post(API + '/' + c + '/entrar', { nome: n, id: meu })).then((i) => {
       sala = { ...i, codigo: c }; eu = i.lado; modo = 'online'; try { sessionStorage.setItem('pong:' + c, JSON.stringify(sala)); } catch (_) {}
-      $('msg-tela').textContent = 'Conectando com o colega…'; painel(); rede();
+      $('msg-tela').textContent = 'Conectando com o colega…'; painel(); rede(); escuta();
     }).catch((e) => { $('msg-tela').textContent = e.status === 404 ? 'Esse desafio não existe mais.' : e.status === 409 ? 'Essa sala já tem dois jogadores.' : (e.message || 'Não consegui entrar.'); });
   }
   painel(); requestAnimationFrame(loop);
