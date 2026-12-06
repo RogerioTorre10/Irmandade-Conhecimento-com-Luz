@@ -24,7 +24,7 @@ router.post("/", (req, res) => {
   if (salas.size >= MAX_SALAS) return res.status(503).json({ erro: "muitas salas abertas, tente daqui a pouco" });
   const codigo = codigoNovo(); if (!codigo) return res.status(503).json({ erro: "tente de novo" });
   const t = crypto.randomBytes(16).toString("hex");
-  salas.set(codigo, { tokens: [t, null], nomes: [limpaNome(req.body && req.body.nome) || "Jogador 1", ""], extra: [String(req.body && req.body.id || ""), ""], x: [0.5, 0.5], ev: [[], []], visto: [Date.now(), 0], ultimo: Date.now() });
+  salas.set(codigo, { tokens: [t, null], nomes: [limpaNome(req.body && req.body.nome) || "Jogador 1", ""], extra: [String(req.body && req.body.id || ""), ""], x: [0.5, 0.5], ev: [[], []], esperando: [[], []], visto: [Date.now(), 0], ultimo: Date.now() });
   res.json({ codigo, token: t, lado: 0 });
 });
 
@@ -46,19 +46,37 @@ router.post("/:codigo/vez", (req, res) => {
   const agora = Date.now(); s.visto[lado] = agora; s.ultimo = agora;
   const x = Number(b.x); if (Number.isFinite(x)) s.x[lado] = Math.max(0, Math.min(1, x));
   if (Array.isArray(b.ev)) b.ev.slice(0, 10).forEach((e) => { const txt = JSON.stringify(e); if (txt.length < 300) s.ev[lado].push(JSON.parse(txt)); });
+  if (Array.isArray(b.ev) && b.ev.length) avisa(s, 1 - lado);
   if (s.ev[lado].length > 400) { const k = s.ev[lado].length - 300; s.ev[lado].splice(0, k); s.ev[lado].n0 = (s.ev[lado].n0 || 0) + k; }   // guarda só os últimos
-  const outro = 1 - lado, desde = Math.max(0, Number(b.desde) || 0);
-  const lista = s.ev[outro];
-  // os eventos levam um número: o primeiro é ev.n0
-  if (lista.n0 === undefined) lista.n0 = 0;
-  const total = (lista.n0 || 0) + lista.length;
-  res.json({
-    x: s.x[outro],
-    ev: lista.slice(Math.max(0, desde - (lista.n0 || 0))),
-    total,
+  res.json(resposta(s, lado, b.desde));
+});
+
+// os eventos levam um número: o primeiro é ev.n0
+function resposta(s, lado, desdeTxt) {
+  const agora = Date.now(), outro = 1 - lado, desde = Math.max(0, Number(desdeTxt) || 0);
+  const lista = s.ev[outro], n0 = lista.n0 || 0, total = n0 + lista.length;
+  return {
+    x: s.x[outro], ev: lista.slice(Math.max(0, desde - n0)), total,
     nomes: s.nomes, extra: s.extra,
     online: [agora - s.visto[0] < 5000, s.tokens[1] ? agora - s.visto[1] < 5000 : false],
-  });
+  };
+}
+// quem está esperando eventos do outro lado recebe na hora
+function avisa(s, lado) {
+  const lista = s.esperando[lado]; s.esperando[lado] = [];
+  lista.forEach((w) => { clearTimeout(w.timer); if (!w.res.writableEnded) w.res.json(resposta(s, lado, w.desde)); });
+}
+// espera: fica aguardando (até 15 s) um evento novo do outro aparelho
+router.get("/:codigo/espera", (req, res) => {
+  const s = salas.get(String(req.params.codigo).toUpperCase());
+  if (!s) return res.status(404).json({ erro: "sala não encontrada" });
+  const q = req.query || {}, lado = s.tokens.indexOf(String(q.token || ""));
+  if (lado < 0) return res.status(403).json({ erro: "você não está nesta sala" });
+  const desde = Math.max(0, Number(q.desde) || 0), lista = s.ev[1 - lado];
+  if ((lista.n0 || 0) + lista.length > desde || s.esperando[lado].length > 3) return res.json(resposta(s, lado, desde));
+  const w = { res, desde, timer: setTimeout(() => { s.esperando[lado] = s.esperando[lado].filter((x) => x !== w); if (!res.writableEnded) res.json(resposta(s, lado, desde)); }, 15000) };
+  s.esperando[lado].push(w);
+  res.on("close", () => { clearTimeout(w.timer); s.esperando[lado] = s.esperando[lado].filter((x) => x !== w); });
 });
 
 module.exports = router;
