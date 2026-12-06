@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Paredão Doce • Doce Confusão</title>
+<meta name="description" content="Paredão Doce: rebata a bolinha com o seu travessão e não deixe passar! Jogue contra um colega no celular, em tempo real, a dois no mesmo aparelho ou contra o computador. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:460px}
+  .placar{display:flex;gap:8px;justify-content:center;margin:0 auto 8px}
+  .jog{flex:1;background:rgba(255,248,236,.96);border:3px solid #e8d5bd;border-radius:16px;padding:4px 8px;text-align:center;font-weight:800;display:flex;align-items:center;gap:6px;justify-content:center}
+  .jog .foto{width:30px;height:30px;border-radius:50%;background-size:260%;background-position:50% 17%;border:2px solid #fff;flex:0 0 30px}
+  .jog .pts{color:var(--rosa-dk);font-size:22px}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);touch-action:none;user-select:none;-webkit-user-select:none;background:#1b5e20}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 190px);object-fit:contain;margin:0 auto}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .campo{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid #e8d5bd;margin:4px 0 10px}
+  .codigo{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--rosa-dk)}
+  .jd-caixa{max-height:92vh;overflow:auto}
+  .modos-jogo{display:grid;gap:8px;margin:10px 0}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 10px}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .dif{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .dif .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .msg{font-weight:800;min-height:1.3em}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Paredão Doce<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="placar">
+    <div class="jog"><div class="foto" id="fA"></div><span id="nA">Eu</span><span class="pts" id="pA">0</span></div>
+    <div class="jog"><span class="pts" id="pB">0</span><span id="nB">Outro</span><div class="foto" id="fB"></div></div>
+  </div>
+  <div class="palco" id="palco"><canvas id="tela-jogo" width="360" height="600" aria-label="Quadra"></canvas></div>
+  <p class="dicas" id="dicas">Arraste o dedo para os lados para mexer o seu travessão (o de baixo). Quem fizer 7 pontos ganha!</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🏓 Paredão Doce</h2>
+    <div id="tela-p">
+      <p>Rebata a bolinha de chiclete com o seu <b>travessão de chocolate</b>. Deixou passar? <b>Ponto do outro!</b> A cada rebatida a bolinha fica mais rápida. Quem fizer <b>7 pontos</b> ganha.</p>
+      <label for="nome"><b>Seu nome</b></label>
+      <input class="campo" id="nome" maxlength="16" placeholder="Ex.: Bia" />
+      <p style="margin:0"><b>Seu personagem</b></p>
+      <div class="escolha" id="escolha"></div>
+      <div class="modos-jogo" id="modos-jogo">
+        <button type="button" class="jd-btn" data-m="online">📲 Desafiar um colega online</button>
+        <button type="button" class="jd-btn choco" data-m="local">👫 Dois no mesmo aparelho</button>
+        <button type="button" class="jd-btn claro" data-m="cpu">🤖 Contra o computador</button>
+      </div>
+      <p class="msg" id="msg-tela" style="color:#c62828"></p>
+    </div>
+    <div class="jd-acoes" id="tela-acoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, PW = 84, PH = 14, BR = 9, Y0 = H - 34, Y1 = 34, META = 7, VINI = 330, VMAX = 760;
+  const IDS = JD.TURMA.map(([id]) => id), nomesT = Object.fromEntries(JD.TURMA);
+  const imgs = {}; IDS.forEach((id) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+  // mundo: jogador 0 embaixo (y = Y0), jogador 1 em cima (y = Y1). No celular do jogador 1 a tela é girada.
+  let modo = null, eu = 0, nomes = ['Você', 'Outro'], pers = ['brigadeirao', 'chicletina'], pts = [0, 0], px = [W / 2, W / 2], alvoX = [W / 2, W / 2];
+  let bola = null, esperandoSaque = 0, sacador = 0, acabou = false, ultimo = 0, dif = 'medio', congelada = false, rastro = [], faiscas = [];
+  let meu = JD.ler('paredao:personagem', 'brigadeirao');
+
+  // ---------- bola ----------
+  function sacar(quem) {
+    const dir = quem === 0 ? -1 : 1, ang = (Math.random() - 0.5) * 0.9;
+    return { x: W / 2, y: H / 2, vx: Math.sin(ang) * VINI, vy: Math.cos(ang) * VINI * dir, v: VINI };
+  }
+  const rumoA = (b) => (b.vy > 0 ? 0 : 1);       // indo para baixo: rumo ao jogador 0
+  function rebate(lado, b) {
+    const off = Math.max(-1, Math.min(1, (b.x - px[lado]) / (PW / 2)));
+    const v = Math.min(VMAX, b.v + 28), ang = off * 1.05;
+    b.v = v; b.vx = Math.sin(ang) * v; b.vy = Math.cos(ang) * v * (lado === 0 ? -1 : 1); b.y = lado === 0 ? Y0 - PH / 2 - BR : Y1 + PH / 2 + BR;
+    faiscas.push({ x: b.x, y: b.y, k: 0 }); JD.som('clique');
+  }
+  // quem decide se rebateu ou não é o aparelho do dono do travessão
+  const decidoEu = (lado) => modo !== 'online' || lado === eu;
+  function passo(dt) {
+    if (!bola || congelada) return;
+    bola.x += bola.vx * dt; bola.y += bola.vy * dt;
+    if (bola.x < BR) { bola.x = BR; bola.vx = Math.abs(bola.vx); JD.som('move'); }
+    if (bola.x > W - BR) { bola.x = W - BR; bola.vx = -Math.abs(bola.vx); JD.som('move'); }
+    rastro.push([bola.x, bola.y]); if (rastro.length > 10) rastro.shift();
+    const lado = rumoA(bola), linha = lado === 0 ? Y0 - PH / 2 - BR : Y1 + PH / 2 + BR;
+    const chegou = lado === 0 ? bola.y >= linha : bola.y <= linha;
+    if (!chegou) return;
+    if (!decidoEu(lado)) { bola.y = linha; congelada = true; return; }     // espera o outro aparelho dizer o que aconteceu
+    if (Math.abs(bola.x - px[lado]) <= PW / 2 + BR * 0.7) {
+      rebate(lado, bola);
+      if (modo === 'online') manda({ t: 'bate', x: bola.x, y: bola.y, vx: bola.vx, vy: bola.vy, v: bola.v });
+    } else {
+      // passou: ponto do outro
+      const ganhou = 1 - lado; marcar(ganhou);
+      if (modo === 'online') manda({ t: 'ponto', p: ganhou });
+    }
+  }
+  function marcar(ganhou) {
+    pts[ganhou]++; bola = null; congelada = false; rastro = [];
+    JD.som(modo === 'online' ? (ganhou === eu ? 'vitoria' : 'erro') : 'come'); painel();
+    if (pts[ganhou] >= META) { acabou = true; setTimeout(fim, 600); return; }
+    sacador = 1 - ganhou; esperandoSaque = 1.2;     // quem perdeu o ponto saca
+  }
+  function tentaSacar(dt) {
+    if (bola || acabou || !esperandoSaque) return;
+    esperandoSaque -= dt; if (esperandoSaque > 0) return;
+    esperandoSaque = 0;
+    if (modo === 'online' && sacador !== eu) return;   // o outro aparelho saca
+    bola = sacar(sacador);
+    if (modo === 'online') manda({ t: 'saque', x: bola.x, y: bola.y, vx: bola.vx, vy: bola.vy, v: bola.v });
+  }
+
+  // ---------- computador ----------
+  function cpu(dt) {
+    if (modo !== 'cpu') return;
+    const cfg = { facil: [170, 60], medio: [260, 30], dificil: [380, 12] }[dif];
+    let alvo = W / 2;
+    if (bola && bola.vy < 0) { // vindo para cima: prevê onde chega
+      let x = bola.x, y = bola.y, vx = bola.vx; const t = (y - Y1) / -bola.vy; x += vx * t;
+      while (x < BR || x > W - BR) x = x < BR ? 2 * BR - x : 2 * (W - BR) - x;
+      alvo = x + (cpu.erro || 0);
+    } else cpu.erro = (Math.random() - 0.5) * cfg[1] * 2;
+    const d = alvo - px[1], m = cfg[0] * dt; px[1] += Math.max(-m, Math.min(m, d));
+  }
+
+  // ---------- online ----------
+  const API = '/api/pong'; let sala = null, fila = [], desde = 0, enviando = false, online = [false, false], conectado = false;
+  function post(u, c) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c || {}) }).then((r) => r.json().then((j) => { if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), { status: r.status }); return j; })); }
+  function manda(ev) { fila.push(ev); }
+  async function rede() {
+    if (!sala || acabou && !fila.length) return;
+    if (!enviando) {
+      enviando = true;
+      const ev = fila.splice(0, 10);
+      try {
+        const r = await post(API + '/' + sala.codigo + '/vez', { token: sala.token, x: px[eu] / W, ev, desde });
+        alvoX[1 - eu] = r.x * W; online = r.online;
+        r.nomes.forEach((n, i) => { if (n) nomes[i] = n; }); r.extra.forEach((x, i) => { if (IDS.includes(x)) pers[i] = x; });
+        r.ev.forEach(recebe); desde = r.total;
+        if (!conectado && online[0] && online[1]) { conectado = true; $('tela').classList.remove('ativa'); JD.som('vitoria'); esperandoSaque = 1.5; sacador = 0; }
+        painel();
+      } catch (e) { fila.unshift(...ev); if (e.status === 404) { acabou = true; tela('Sala encerrada', '<p>Esse desafio não existe mais.</p>', [['↺ Recomeçar', () => (location.href = location.pathname)]]); } }
+      enviando = false;
+    }
+    setTimeout(rede, 70);
+  }
+  function recebe(e) {
+    if (e.t === 'saque' || e.t === 'bate') { bola = { x: e.x, y: e.y, vx: e.vx, vy: e.vy, v: e.v }; congelada = false; esperandoSaque = 0; if (e.t === 'bate') { faiscas.push({ x: e.x, y: e.y, k: 0 }); JD.som('clique'); } }
+    else if (e.t === 'ponto') marcar(e.p);
+  }
+
+  // ---------- desenho ----------
+  function rosto(id, x, y, r) { const im = imgs[id]; cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.closePath(); cx.fillStyle = '#fff'; cx.fill(); cx.clip(); if (im && im.complete && im.naturalWidth) { const l = im.naturalWidth / 2.6, sy = (im.naturalHeight - l) * 0.17; cx.drawImage(im, (im.naturalWidth - l) / 2, sy, l, l, x - r, y - r, r * 2, r * 2); } cx.restore(); cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); }
+  function desenhar() {
+    // no celular do jogador de cima, gira a tela para ele ficar embaixo
+    const vira = modo === 'online' && eu === 1;
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ad1457'); g.addColorStop(0.5, '#6a1b9a'); g.addColorStop(1, '#ad1457'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    if (vira) cx.setTransform(-1, 0, 0, -1, W, H);
+    cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 4; cx.setLineDash([14, 12]); cx.beginPath(); cx.moveTo(0, H / 2); cx.lineTo(W, H / 2); cx.stroke(); cx.setLineDash([]);
+    cx.beginPath(); cx.arc(W / 2, H / 2, 46, 0, 7); cx.stroke();
+    // placar no fundo
+    cx.save(); if (vira) cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.fillStyle = 'rgba(255,255,255,.18)'; cx.font = '900 90px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    const embaixo = vira ? 1 : 0; cx.fillText(pts[1 - embaixo], W / 2, H / 4); cx.fillText(pts[embaixo], W / 2, (3 * H) / 4); cx.restore();
+    // travessões de chocolate com o rosto do personagem
+    [[0, Y0], [1, Y1]].forEach(([l, y]) => {
+      const x = px[l]; const gg = cx.createLinearGradient(0, y - PH / 2, 0, y + PH / 2); gg.addColorStop(0, '#8d5a3b'); gg.addColorStop(1, '#3e2215');
+      cx.fillStyle = gg; cx.beginPath(); cx.roundRect ? cx.roundRect(x - PW / 2, y - PH / 2, PW, PH, 7) : cx.rect(x - PW / 2, y - PH / 2, PW, PH); cx.fill();
+      cx.fillStyle = '#ff8fb8'; cx.fillRect(x - PW / 2 + 6, y - PH / 2 + 2, PW - 12, 3);
+      cx.save(); if (vira) { cx.translate(x, l === 0 ? y + 22 : y - 22); cx.rotate(Math.PI); cx.translate(-x, -(l === 0 ? y + 22 : y - 22)); }
+      rosto(pers[l], x, l === 0 ? y + 22 : y - 22, 11); cx.restore();
+    });
+    // bola de chiclete
+    rastro.forEach(([x, y], i) => { cx.fillStyle = `rgba(255,193,217,${i / 25})`; cx.beginPath(); cx.arc(x, y, BR * (i / 10), 0, 7); cx.fill(); });
+    if (bola) { cx.fillStyle = '#ff4f9a'; cx.beginPath(); cx.arc(bola.x, bola.y, BR, 0, 7); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.7)'; cx.beginPath(); cx.arc(bola.x - 3, bola.y - 3, 3, 0, 7); cx.fill(); }
+    faiscas = faiscas.filter((f) => (f.k += 0.05) < 1);
+    faiscas.forEach((f) => { cx.strokeStyle = `rgba(255,235,59,${1 - f.k})`; cx.lineWidth = 3; cx.beginPath(); cx.arc(f.x, f.y, 6 + f.k * 26, 0, 7); cx.stroke(); });
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!bola && !acabou && conectadoOuLocal()) { cx.fillStyle = '#fff'; cx.font = '900 22px sans-serif'; cx.textAlign = 'center'; const s = modo === 'online' ? (sacador === eu ? 'Você saca!' : nomes[sacador] + ' saca…') : 'Prepare-se!'; cx.fillText(s, W / 2, H / 2 + (vira ? -70 : 70)); }
+  }
+  const conectadoOuLocal = () => modo !== 'online' || conectado;
+  function loop(t) {
+    const dt = Math.min(0.033, (t - (ultimo || t)) / 1000); ultimo = t;
+    if (modo && !acabou) {
+      // suaviza o travessão do outro (online) e mexe o do computador
+      if (modo === 'online') { const o = 1 - eu; px[o] += (alvoX[o] - px[o]) * Math.min(1, dt * 14); }
+      cpu(dt);
+      // passos pequenos para a bola não atravessar o travessão
+      const n = 4; for (let i = 0; i < n; i++) passo(dt / n);
+      tentaSacar(dt);
+    }
+    desenhar(); requestAnimationFrame(loop);
+  }
+
+  // ---------- controles ----------
+  const toques = new Map();
+  function mundoX(e) { const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) * (W / r.width), y = (e.clientY - r.top) * (H / r.height); if (modo === 'online' && eu === 1) { x = W - x; y = H - y; } return { x, y }; }
+  function mexe(e) {
+    if (!modo) return; const p = mundoX(e);
+    let lado = modo === 'local' ? (p.y > H / 2 ? 0 : 1) : eu;
+    if (modo === 'cpu') lado = 0;
+    px[lado] = Math.max(PW / 2, Math.min(W - PW / 2, p.x));
+  }
+  cv.addEventListener('pointerdown', (e) => { toques.set(e.pointerId, 1); mexe(e); });
+  cv.addEventListener('pointermove', (e) => { if (toques.has(e.pointerId) || e.pointerType === 'mouse') mexe(e); });
+  ['pointerup', 'pointercancel'].forEach((ev) => cv.addEventListener(ev, (e) => toques.delete(e.pointerId)));
+  const teclas = {}; addEventListener('keydown', (e) => { teclas[e.key] = 1; if (['ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); }); addEventListener('keyup', (e) => (teclas[e.key] = 0));
+  setInterval(() => { if (!modo) return; const meuL = modo === 'online' ? eu : 0; const d = (teclas.ArrowRight ? 1 : 0) - (teclas.ArrowLeft ? 1 : 0); if (d) px[meuL] = Math.max(PW / 2, Math.min(W - PW / 2, px[meuL] + d * 9 * (modo === 'online' && eu === 1 ? -1 : 1))); if (modo === 'local') { const d2 = (teclas.d ? 1 : 0) - (teclas.a ? 1 : 0); if (d2) px[1] = Math.max(PW / 2, Math.min(W - PW / 2, px[1] + d2 * 9)); } }, 16);
+
+  // ---------- telas ----------
+  function painel() {
+    const a = modo === 'online' ? eu : 0, b = 1 - a;
+    $('nA').textContent = modo === 'online' ? 'Você' : nomes[0]; $('nB').textContent = nomes[b] || '…';
+    $('pA').textContent = pts[a]; $('pB').textContent = pts[b];
+    $('fA').style.backgroundImage = `url(${JD.img(pers[a])})`; $('fB').style.backgroundImage = `url(${JD.img(pers[b])})`;
+  }
+  function tela(t, html, botoes) {
+    $('tela-t').textContent = t; $('tela-p').innerHTML = html; const ac = $('tela-acoes'); ac.innerHTML = '';
+    (botoes || []).forEach(([txt, fn, cls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jd-btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; ac.appendChild(b); });
+    if (/venceu|ganhou/i.test(t) && window.RedesIrmandade) { const d = document.createElement('div'); d.className = 'rd-fim'; d.innerHTML = '<p class="rd-tit">💛 Curtiu? Siga a Irmandade para ver as novidades e os jogos novos!</p>'; d.appendChild(window.RedesIrmandade.botoes(true)); $('tela-p').appendChild(d); }
+    $('tela').classList.add('ativa');
+  }
+  function fim() {
+    const v = pts[0] >= META ? 0 : 1, euVenci = modo === 'online' ? v === eu : modo === 'cpu' ? v === 0 : true;
+    if (euVenci) { JD.som('vitoria'); JD.confete(); } else JD.som('derrota');
+    tela(`🏆 ${modo === 'online' && v === eu ? 'Você' : nomes[v]} venceu!`, `<p>${nomes[0]} <b>${pts[0]}</b> × <b>${pts[1]}</b> ${nomes[1]}</p>`, [['↺ Jogar de novo', () => (location.href = location.pathname)]]);
+  }
+  const esc = $('escolha');
+  IDS.forEach((id) => { const b = document.createElement('button'); b.type = 'button'; b.title = nomesT[id]; b.setAttribute('aria-label', nomesT[id]); b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === meu)); b.onclick = () => { meu = id; esc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); }; esc.appendChild(b); });
+  $('nome').value = JD.ler('paredao:nome', '');
+  function pegaNome() { const n = $('nome').value.trim(); if (!n) { $('msg-tela').textContent = 'Escreva seu nome 🙂'; $('nome').focus(); return null; } JD.gravar('paredao:nome', n); JD.gravar('paredao:personagem', meu); return n; }
+  function comecaLocal() { $('tela').classList.remove('ativa'); pts = [0, 0]; acabou = false; px = [W / 2, W / 2]; sacador = 0; esperandoSaque = 1.2; painel(); }
+  const outroQue = (id) => { const o = IDS.filter((x) => x !== id); return o[Math.floor(Math.random() * o.length)]; };
+  const codigoUrl = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+  if (codigoUrl) { $('modos-jogo').innerHTML = `<p>Você foi desafiado na sala <span class="codigo">${codigoUrl}</span>!</p><button type="button" class="jd-btn" id="b-entrar">▶ Aceitar o desafio</button>`; $('b-entrar').onclick = () => entrar(codigoUrl); }
+  else $('modos-jogo').querySelectorAll('button').forEach((b) => b.onclick = () => escolhe(b.dataset.m));
+  function escolhe(m) {
+    const n = pegaNome(); if (!n) return;
+    if (m === 'local') { tela('👫 Dois no mesmo aparelho', '<label><b>Nome de quem joga em cima</b></label><input class="campo" id="nome2" maxlength="16" placeholder="Ex.: Caio" /><p>Quem joga embaixo usa a metade de baixo da tela; quem joga em cima, a metade de cima. Dá para os dois mexerem ao mesmo tempo!</p>', [['▶ Começar', () => { modo = 'local'; nomes = [n, (document.getElementById('nome2').value || '').trim() || 'Jogador 2']; pers = [meu, outroQue(meu)]; $('dicas').textContent = 'Cada um mexe o seu travessão na sua metade da tela. No computador: setas (embaixo) e A/D (em cima).'; comecaLocal(); }]]); return; }
+    if (m === 'cpu') { tela('🤖 Contra o computador', '<div class="dif" id="dif"><button type="button" class="jd-btn claro" data-d="facil">😊 Fácil</button><button type="button" class="jd-btn claro" data-d="medio" aria-pressed="true">😎 Médio</button><button type="button" class="jd-btn claro" data-d="dificil">🔥 Difícil</button></div>', [['▶ Começar', () => { modo = 'cpu'; nomes = [n, '🤖 Computador']; pers = [meu, outroQue(meu)]; comecaLocal(); }]]); document.querySelectorAll('#dif button').forEach((b) => b.onclick = () => { dif = b.dataset.d; document.querySelectorAll('#dif button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }); return; }
+    $('msg-tela').textContent = 'Criando a sala…';
+    post(API, { nome: n, id: meu }).then((i) => {
+      sala = i; eu = 0; modo = 'online'; pers[0] = meu; nomes[0] = n; history.replaceState(null, '', '?sala=' + i.codigo);
+      try { sessionStorage.setItem('pong:' + i.codigo, JSON.stringify(i)); } catch (_) {}
+      tela('📲 Desafio criado!', `<p>Sala <span class="codigo">${i.codigo}</span></p><p>Mande o link para o colega. A partida começa sozinha quando ele entrar.</p>`, [['📲 Chamar pelo WhatsApp', () => { const link = location.origin + location.pathname + '?sala=' + i.codigo, txt = '🏓 Paredão Doce: duvido você me vencer! Sala ' + i.codigo; if (navigator.share) navigator.share({ title: 'Paredão Doce', text: txt, url: link }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + link), '_blank', 'noopener'); }]]);
+      painel(); rede();
+    }).catch((e) => { $('msg-tela').textContent = e.message || 'Não consegui criar a sala.'; });
+  }
+  function entrar(c) {
+    const n = pegaNome(); if (!n) return;
+    let salvo = null; try { salvo = JSON.parse(sessionStorage.getItem('pong:' + c) || 'null'); } catch (_) {}
+    $('msg-tela').textContent = 'Entrando…';
+    (salvo ? Promise.resolve(salvo) : post(API + '/' + c + '/entrar', { nome: n, id: meu })).then((i) => {
+      sala = { ...i, codigo: c }; eu = i.lado; modo = 'online'; try { sessionStorage.setItem('pong:' + c, JSON.stringify(sala)); } catch (_) {}
+      $('msg-tela').textContent = 'Conectando com o colega…'; painel(); rede();
+    }).catch((e) => { $('msg-tela').textContent = e.status === 404 ? 'Esse desafio não existe mais.' : e.status === 409 ? 'Essa sala já tem dois jogadores.' : (e.message || 'Não consegui entrar.'); });
+  }
+  painel(); requestAnimationFrame(loop);
+  window.__pong = { get bola() { return bola; }, get pts() { return pts; }, get px() { return px; }, get eu() { return eu; }, get conectado() { return conectado; }, get acabou() { return acabou; }, setX: (l, x) => (px[l] = x) };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
