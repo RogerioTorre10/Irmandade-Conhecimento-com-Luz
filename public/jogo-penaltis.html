@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Pênaltis Doces • Doce Confusão</title>
+<meta name="description" content="Pênaltis Doces: escolha o canto do chute, adivinhe o canto da defesa. Desafie um amigo online, no mesmo celular ou contra o computador. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:460px}
+  .placar{background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 10px;margin:0 auto 8px;display:grid;gap:4px}
+  .lin{display:grid;grid-template-columns:34px 1fr auto 34px;align-items:center;gap:8px;font-weight:800}
+  .lin.vez{background:#ffe3ef;border-radius:12px}
+  .foto{width:34px;height:34px;border-radius:50%;background-size:260%;background-position:50% 17%;border:3px solid #fff;box-shadow:0 0 0 2px var(--choco)}
+  .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+  .bolas{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:190px}
+  .bolas span{width:18px;height:18px;border-radius:50%;background:#eadbc8;display:grid;place-items:center;font-size:11px}
+  .bolas .g{background:#43a047;color:#fff}.bolas .d{background:#e53935;color:#fff}
+  .gols{font-size:24px;color:var(--rosa-dk);text-align:center}
+  .palco{position:relative;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);touch-action:none;user-select:none;-webkit-user-select:none;background:#2e7d32;width:fit-content;max-width:100%;margin:0 auto}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 300px);object-fit:contain;margin:0 auto}
+  .aviso{text-align:center;font-weight:800;min-height:2.6em;margin:8px 0 4px}
+  .acao{display:flex;gap:8px;justify-content:center}
+  .acao .jd-btn{font-size:18px;padding:12px 22px}
+  .campo{width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:14px;border:2px solid #e8d5bd;margin:4px 0 10px;text-transform:uppercase}
+  .codigo{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--rosa-dk)}
+  .jd-caixa{max-height:92vh;overflow:auto}
+  .modos-jogo{display:grid;gap:8px;margin:10px 0}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 10px}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .dif{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .dif .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .msg{font-weight:800;min-height:1.3em;color:#c62828}
+  .regras{text-align:left;font-size:14px;margin:6px 0;padding-left:18px}
+  .tampa{position:absolute;inset:0;background:rgba(59,31,13,.94);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;font-weight:800;font-size:20px}
+  .tampa.ativa{display:flex}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Pênaltis Doces<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="placar" id="placar">
+    <div class="lin" id="lin0"><div class="foto" id="f0"></div><span class="nm" id="n0">Você</span><div class="bolas" id="b0"></div><span class="gols" id="g0">0</span></div>
+    <div class="lin" id="lin1"><div class="foto" id="f1"></div><span class="nm" id="n1">Amigo</span><div class="bolas" id="b1"></div><span class="gols" id="g1">0</span></div>
+  </div>
+  <div class="palco" id="palco">
+    <canvas id="tela-jogo" width="360" height="470" aria-label="Gol, goleiro e bola"></canvas>
+    <div class="tampa" id="tampa"><div id="tampa-t"></div><button type="button" class="jd-btn" id="tampa-ok">Estou pronto 👀</button></div>
+  </div>
+  <p class="aviso" id="aviso" aria-live="polite"></p>
+  <div class="acao"><button type="button" class="jd-btn" id="confirma" hidden style="display:none">⚽ Chutar aqui!</button></div>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">⚽ Pênaltis Doces</h2>
+    <div id="tela-p">
+      <p>Quem chuta escolhe <b>o ponto do gol</b> onde vai a bola. O goleiro, sem ver, escolhe <b>o ponto onde vai pular</b>. Depois os dois são revelados:</p>
+      <ul class="regras">
+        <li>🧤 Bem no mesmo lugar: <b>o goleiro agarra!</b></li>
+        <li>✋ Pertinho: <b>o goleiro espalma!</b></li>
+        <li>🤏 Um pouco longe, no limite: <b>defende com a ponta dos dedos!</b></li>
+        <li>⚽ Longe: <b>GOOOL!</b></li>
+      </ul>
+      <p>As cobranças são alternadas, <b>5 para cada lado</b>. Se empatar, vai para as <b>alternadas de 1 a 1</b> até alguém sair na frente.</p>
+      <p style="margin:6px 0 0"><b>Seu personagem</b></p>
+      <div class="escolha" id="escolha"></div>
+      <div class="modos-jogo">
+        <button type="button" class="jd-btn" data-m="criar">📲 Desafiar um colega online</button>
+        <div style="display:flex;gap:6px"><input class="campo" id="cod" maxlength="5" placeholder="CÓDIGO" aria-label="Código da sala" autocomplete="off" style="margin:0" /><button type="button" class="jd-btn choco" data-m="entrar">Entrar</button></div>
+        <button type="button" class="jd-btn choco" data-m="local">👫 Dois no mesmo celular</button>
+        <div class="dif" id="dif">
+          <button type="button" class="jd-btn claro" data-n="facil" aria-pressed="false">😊 Fácil</button>
+          <button type="button" class="jd-btn claro" data-n="medio" aria-pressed="true">😎 Médio</button>
+          <button type="button" class="jd-btn claro" data-n="dificil" aria-pressed="false">🔥 Difícil</button>
+        </div>
+        <button type="button" class="jd-btn claro" data-m="cpu">🤖 Contra o computador</button>
+      </div>
+      <p class="msg" id="msg-tela"></p>
+    </div>
+    <div class="jd-acoes" id="tela-acoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script src="/assets/js/jogos-online.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  // gol visto de frente: 7,32 m × 2,44 m
+  const G = { x0: 30, y0: 92, w: 300, h: 100 }, MW = 7.32, MH = 2.44;
+  const MARCA = { x: 180, y: 410 }, CENTRO = { x: 180, y: 160 };
+  // distância (em metros) entre o chute e o pulo do goleiro
+  const AGARRA = 0.55, ESPALMA = 1.05, PONTAS = 1.5;
+  const IDS = JD.TURMA.map(([id]) => id), nomesT = Object.fromEntries(JD.TURMA);
+  const imgs = {}; IDS.forEach((id) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+  const CORES = ['#ff4f9a', '#f5a623'];
+
+  let heroi = JD.ler('penaltis:personagem', 'brigadeirao'), nivel = 'medio';
+  let modo = null, eu = 0, rostos = [heroi, 'chocoholmes'], nomes = ['Você', 'Computador'];
+  let jogVistos = 0, cobr, k, fase, mira = null, chuteGuardado = null, anim = null, acabou = false, cur = null, online = null, enviando = false;
+
+  // ---------- regras ----------
+  const kicker = (n) => n % 2;
+  function resultado(c, d) {
+    const dist = Math.hypot((c.x - d.x) * MW, (c.y - d.y) * MH);
+    return dist <= AGARRA ? 'agarrou' : dist <= ESPALMA ? 'espalmou' : dist <= PONTAS ? 'pontas' : 'gol';
+  }
+  function decidido() {
+    const c = [0, 0], g = [0, 0];
+    cobr.forEach((r, i) => { c[kicker(i)]++; if (r === 'gol') g[kicker(i)]++; });
+    if (c[0] <= 5 && c[1] <= 5 && !(c[0] === 5 && c[1] === 5)) {
+      if (g[0] + (5 - c[0]) < g[1]) return 1;
+      if (g[1] + (5 - c[1]) < g[0]) return 0;
+      return null;
+    }
+    if (c[0] === c[1] && g[0] !== g[1]) return g[0] > g[1] ? 0 : 1;
+    return null;
+  }
+
+  // ---------- placar ----------
+  function placar() {
+    for (let l = 0; l < 2; l++) {
+      $('f' + l).style.backgroundImage = `url(${JD.img(rostos[l])})`;
+      $('n' + l).textContent = nomes[l];
+      const meus = cobr.filter((_, i) => kicker(i) === l);
+      const vagas = Math.max(5, meus.length + (kicker(k) === l && !acabou ? 1 : 0));
+      $('b' + l).innerHTML = Array.from({ length: vagas }, (_, i) => meus[i] == null ? '<span></span>' : meus[i] === 'gol' ? '<span class="g">⚽</span>' : '<span class="d">✖</span>').join('');
+      $('g' + l).textContent = meus.filter((r) => r === 'gol').length;
+      $('lin' + l).classList.toggle('vez', !acabou && kicker(k) === l);
+    }
+  }
+  const aviso = (t) => ($('aviso').innerHTML = t);
+  function botao(txt) { const b = $('confirma'); if (!txt) { b.hidden = true; b.style.display = 'none'; return; } b.hidden = false; b.style.display = ''; b.textContent = txt; b.disabled = !mira; }
+
+  // ---------- fluxo ----------
+  function comecar(m) {
+    modo = m; cobr = []; k = 0; acabou = false; anim = null; mira = null; chuteGuardado = null; cur = { h: null, g: null };
+    $('tela').classList.remove('ativa'); JD.gravar('penaltis:personagem', heroi);
+    if (m === 'cpu') { eu = 0; const outros = IDS.filter((x) => x !== heroi); rostos = [heroi, outros[Math.floor(Math.random() * outros.length)]]; nomes = ['Você', nomesT[rostos[1]] + ' (computador)']; }
+    if (m === 'local') { eu = 0; const outros = IDS.filter((x) => x !== heroi); rostos = [heroi, outros[Math.floor(Math.random() * outros.length)]]; nomes = ['Jogador 1 · ' + nomesT[rostos[0]], 'Jogador 2 · ' + nomesT[rostos[1]]]; }
+    proxima();
+  }
+  function proxima() {
+    placar(); mira = null;
+    const v = decidido(); if (v != null) return fim(v);
+    const c = kicker(k), rodada = Math.floor(k / 2) + 1, extra = k >= 10 ? ' (alternadas)' : '';
+    if (modo === 'cpu') {
+      if (c === 0) { fase = 'chute'; aviso(`Cobrança ${rodada}${extra}: toque no gol onde você vai chutar.`); botao('⚽ Chutar aqui!'); }
+      else { fase = 'defesa'; chuteGuardado = iaChute(); aviso(`${nomesT[rostos[1]]} vai bater${extra}! Toque onde você vai pular para defender.`); botao('🧤 Defender aqui!'); }
+    } else if (modo === 'local') {
+      fase = 'chute'; botao(null);
+      tampa(`Cobrança ${rodada}${extra}<br>${nomes[c]}, é a sua vez de <b>chutar</b>.<br><small>O outro não pode olhar!</small>`, () => { aviso(`${nomes[c]}: toque no gol onde vai chutar.`); botao('⚽ Chutar aqui!'); });
+    } else {
+      if (online.jogadores < 2) { fase = 'espera'; botao(null); aviso(`Esperando o amigo entrar na sala <b>${online.info.codigo}</b>…`); return; }
+      if (c === eu) {
+        if (cur.h) { fase = 'espera'; botao(null); aviso('Chute escolhido! Esperando o goleiro…'); }
+        else { fase = 'chute'; aviso(`Cobrança ${rodada}${extra}: sua vez de chutar! Toque no gol.`); botao('⚽ Chutar aqui!'); }
+      } else if (cur.h && !cur.g) { fase = 'defesa'; aviso('O amigo já escolheu o chute! Toque onde você vai pular para defender.'); botao('🧤 Defender aqui!'); }
+      else if (cur.h) { fase = 'espera'; botao(null); aviso('Defesa escolhida! Esperando a bola…'); }
+      else { fase = 'espera'; botao(null); aviso('O amigo está escolhendo onde chutar…'); }
+    }
+  }
+  function confirmar() {
+    if (!mira || anim) return;
+    const p = mira; mira = null; botao(null); JD.som('clique');
+    if (modo === 'cpu') {
+      if (fase === 'chute') bater(p, iaDefesa());
+      else bater(chuteGuardado, p);
+    } else if (modo === 'local') {
+      if (fase === 'chute') {
+        chuteGuardado = p; fase = 'defesa';
+        const g = 1 - kicker(k);
+        tampa(`Passe o celular para<br>${nomes[g]}<br>escolher onde <b>defender</b> 🧤`, () => { aviso(`${nomes[g]}: toque onde vai pular para defender.`); botao('🧤 Defender aqui!'); });
+      } else bater(chuteGuardado, p);
+    } else {
+      if (fase === 'chute') enviaChute(p);
+      else if (fase === 'defesa') { fase = 'espera'; cur.g = { x: arred(p.x), y: arred(p.y) }; aviso('Defesa escolhida! Esperando a bola…'); envia({ t: 'g', x: arred(p.x), y: arred(p.y) }); }
+    }
+  }
+  function bater(c, d, depois) {
+    fase = 'anima'; botao(null); aviso('Lá vai a bola… ⚽'); const r = resultado(c, d);
+    anim = { t0: performance.now(), c, d, r, dir: Math.random() < 0.5 ? -1 : 1 };
+    setTimeout(() => {
+      JD.som(r === 'gol' ? 'vitoria' : 'erro');
+      if (r === 'gol') JD.confete();
+      if (navigator.vibrate) try { navigator.vibrate(r === 'gol' ? [60, 40, 60] : 120); } catch (_) {}
+    }, 750);
+    setTimeout(() => { cobr.push(r); k++; anim = null; if (depois) depois(); proxima(); }, 2600);
+  }
+  function fim(v) {
+    acabou = true; placar(); botao(null);
+    const g = [0, 1].map((l) => cobr.filter((r, i) => kicker(i) === l && r === 'gol').length);
+    let t;
+    if (modo === 'local') t = `🏆 ${nomes[v]} venceu!`;
+    else t = v === eu ? '🏆 Você venceu!' : modo === 'cpu' ? '🍫 O computador venceu' : '🍫 O amigo venceu';
+    aviso(t); JD.som(v === eu || modo === 'local' ? 'vitoria' : 'derrota'); if (v === eu || modo === 'local') JD.confete();
+    $('tela-t').textContent = t;
+    $('tela-p').innerHTML = `<p>Placar final: <b>${g[0]} × ${g[1]}</b> nos pênaltis.</p>`;
+    if ((v === eu || modo === 'local') && window.RedesIrmandade) { const d = document.createElement('div'); d.className = 'rd-fim'; d.innerHTML = '<p class="rd-tit">💛 Curtiu? Siga a Irmandade para ver as novidades e os jogos novos!</p>'; d.appendChild(window.RedesIrmandade.botoes(true)); $('tela-p').appendChild(d); }
+    const ac = $('tela-acoes'); ac.innerHTML = '';
+    const de = document.createElement('button'); de.type = 'button'; de.className = 'jd-btn';
+    if (modo === 'online') { de.textContent = '🏠 Voltar ao início'; de.onclick = () => { history.replaceState(null, '', location.pathname); location.reload(); }; }
+    else { de.textContent = '🔄 Jogar de novo'; de.onclick = () => { ac.innerHTML = ''; comecar(modo); }; }
+    ac.appendChild(de);
+    setTimeout(() => $('tela').classList.add('ativa'), 900);
+  }
+  function tampa(html, ok) { $('tampa-t').innerHTML = html; $('tampa').classList.add('ativa'); $('tampa-ok').onclick = () => { $('tampa').classList.remove('ativa'); ok(); }; }
+
+  // ---------- computador ----------
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function iaChute() {
+    if (nivel === 'facil') return { x: rnd(0.25, 0.75), y: rnd(0.3, 0.95) };
+    if (nivel === 'medio') return { x: rnd(0.05, 0.95), y: rnd(0.08, 0.95) };
+    const lado = Math.random() < 0.5; return { x: lado ? rnd(0.04, 0.2) : rnd(0.8, 0.96), y: Math.random() < 0.6 ? rnd(0.06, 0.3) : rnd(0.6, 0.95) };
+  }
+  function iaDefesa() {
+    if (nivel === 'facil') return Math.random() < 0.5 ? { x: rnd(0.4, 0.6), y: rnd(0.4, 0.9) } : { x: rnd(0.05, 0.95), y: rnd(0.1, 0.9) };
+    if (nivel === 'medio') return { x: rnd(0.08, 0.92), y: rnd(0.15, 0.9) };
+    // difícil: lembra para que lado você costuma chutar
+    const hist = JD.ler('penaltis:meus-chutes', []);
+    if (hist.length >= 3 && Math.random() < 0.7) { const p = hist[Math.floor(Math.random() * hist.length)]; return { x: Math.min(0.97, Math.max(0.03, p.x + rnd(-0.08, 0.08))), y: Math.min(0.97, Math.max(0.05, p.y + rnd(-0.15, 0.15))) }; }
+    return { x: rnd(0.05, 0.95), y: rnd(0.1, 0.9) };
+  }
+
+  // ---------- online: chute em segredo (só o código do chute vai antes; o ponto só depois da defesa) ----------
+  const arred = (v) => Math.round(v * 1000) / 1000;
+  async function resumo(txt) {
+    if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''); }
+    let h = 2166136261; for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16);
+  }
+  const chaveSeg = () => 'penaltis:seg:' + online.info.codigo;
+  async function enviaChute(p) {
+    fase = 'espera'; aviso('Chute escolhido! Esperando o goleiro…');
+    const s = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const seg = { k, x: arred(p.x), y: arred(p.y), s };
+    try { sessionStorage.setItem(chaveSeg(), JSON.stringify(seg)); } catch (_) {}
+    const h = await resumo(`${seg.x},${seg.y},${s}`); cur = { h, g: null };
+    envia({ t: 'c', h });
+  }
+  function envia(j, fimTxt) {
+    enviando = true;
+    online.enviar(j, fimTxt || null).then(() => { enviando = false; revelaSePreciso(); }).catch(() => { enviando = false; aviso('Não consegui enviar. Confira a internet e toque de novo.'); if (j.t === 'g') { cur.g = null; fase = 'defesa'; botao('🧤 Defender aqui!'); } if (j.t === 'c') { cur = { h: null, g: null }; fase = 'chute'; botao('⚽ Chutar aqui!'); } });
+  }
+  function recebe(lado, j, aoVivo) {
+    if (!j || acabou) return;
+    if (j.t === 'c') {
+      cur = { h: j.h, g: null };
+      if (lado !== eu && !anim && aoVivo) { fase = 'defesa'; aviso('O amigo já escolheu o chute! Toque onde você vai pular para defender.'); botao('🧤 Defender aqui!'); }
+    } else if (j.t === 'g') {
+      cur.g = { x: j.x, y: j.y };
+    } else if (j.t === 'r') {
+      const c = { x: j.x, y: j.y }, d = cur.g || { x: 0.5, y: 0.5 }, hash = cur.h; cur = { h: null, g: null };
+      resumo(`${j.x},${j.y},${j.s}`).then((h) => { if (h !== hash) aviso('⚠️ Esse chute não confere com o que foi escolhido antes.'); });
+      if (aoVivo) bater(c, d); else { cobr.push(resultado(c, d)); k++; }
+    }
+  }
+  function revelaSePreciso() {
+    // eu chutei, o goleiro já escolheu: agora mostro onde foi a bola
+    if (acabou || modo !== 'online' || enviando || anim || kicker(k) !== eu || !cur.h || !cur.g) return;
+    let seg = null; try { seg = JSON.parse(sessionStorage.getItem(chaveSeg()) || 'null'); } catch (_) {}
+    if (!seg || seg.k !== k) return;
+    const c = { x: seg.x, y: seg.y }, d = cur.g, r = resultado(c, d);
+    const depois = cobr.concat([r]), salva = cobr; cobr = depois; const v = decidido(); cobr = salva;
+    cur = { h: null, g: null };
+    envia({ t: 'r', x: seg.x, y: seg.y, s: seg.s }, v != null ? 'venceu:' + v : null);
+    bater(c, d);
+  }
+  function ligaOnline() {
+    online.ouvir((st, novas) => {
+      if (st.perdida) { aviso('Essa sala não existe mais. Volte ao início e crie outra.'); return; }
+      const antes = jogVistos; jogVistos = st.jogadores;
+      if (st.nomes) for (let l = 0; l < 2; l++) { const id = String(st.nomes[l] || ''); if (nomesT[id]) rostos[l] = id; nomes[l] = l === eu ? 'Você · ' + (nomesT[rostos[l]] || '') : (st.nomes[l] ? 'Amigo · ' + (nomesT[rostos[l]] || '') : 'Amigo (esperando)'); }
+      const aoVivo = novas.length <= 2;
+      novas.forEach((j) => recebe(j.lado, j.jogada, aoVivo));
+      if (st.fim && /^desistiu:/.test(st.fim) && !acabou) { const quem = Number(st.fim.split(':')[1]); if (quem !== eu) { aviso('O amigo saiu da partida.'); return fim(eu); } }
+      if (!anim) {
+        if (!aoVivo || (antes < 2 && st.jogadores === 2)) proxima(); else placar();
+      }
+      revelaSePreciso();
+    });
+  }
+  function abreSala(promessa) {
+    $('msg-tela').textContent = 'Conectando…';
+    online = new JDOnline.Partida('penaltis');
+    promessa(online).then((i) => {
+      modo = 'online'; eu = i.lado; rostos[eu] = heroi; cobr = []; k = 0; acabou = false; anim = null; cur = { h: null, g: null };
+      history.replaceState(null, '', '?sala=' + i.codigo); JD.gravar('penaltis:personagem', heroi);
+      if (eu === 0 && online.aplicadas === 0) {
+        $('tela-t').textContent = '📲 Sala criada!';
+        $('tela-p').innerHTML = `<p>Mande o código para o colega abrir os <b>Pênaltis Doces</b> e entrar:</p><p class="codigo">${i.codigo}</p><p style="font-size:13px;word-break:break-all">${online.link()}</p>`;
+        const ac = $('tela-acoes'); ac.innerHTML = '';
+        const b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'jd-btn'; b1.textContent = '📤 Mandar o convite'; b1.onclick = () => online.compartilhar('Pênaltis Doces');
+        const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'jd-btn choco'; b2.textContent = '⚽ Ir para o campo'; b2.onclick = () => $('tela').classList.remove('ativa');
+        ac.append(b1, b2);
+      } else $('tela').classList.remove('ativa');
+      nomes = ['…', '…']; proxima(); ligaOnline();
+    }).catch((e) => { $('msg-tela').textContent = e.status === 404 ? 'Sala não encontrada. Confira o código.' : e.status === 409 ? 'Essa sala já tem dois jogadores.' : 'Não deu para conectar: ' + e.message; online = null; });
+  }
+
+  // ---------- toque no gol ----------
+  function pegaPonto(e) {
+    if (!['chute', 'defesa'].includes(fase) || anim || acabou) return;
+    const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width), py = (e.clientY - r.top) * (H / r.height);
+    if (py > G.y0 + G.h + 60 || py < G.y0 - 40) return;
+    mira = { x: Math.min(0.97, Math.max(0.03, (px - G.x0) / G.w)), y: Math.min(0.97, Math.max(0.05, (py - G.y0) / G.h)) };
+    $('confirma').disabled = false; JD.som('move');
+    if (fase === 'chute' && modo === 'cpu') { const h = JD.ler('penaltis:meus-chutes', []); h.push({ x: mira.x, y: mira.y }); JD.gravar('penaltis:meus-chutes', h.slice(-12)); }
+  }
+  cv.addEventListener('pointerdown', pegaPonto);
+  $('confirma').addEventListener('click', confirmar);
+
+  // ---------- desenho ----------
+  const gx = (u) => G.x0 + u * G.w, gy = (v) => G.y0 + v * G.h;
+  const lerp = (a, b, t) => a + (b - a) * t, suave = (t) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
+  function rosto(id, x, y, r) {
+    const im = imgs[id]; cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.clip(); cx.fillStyle = '#fff'; cx.fill();
+    if (im && im.complete && im.naturalWidth) { const l = im.naturalWidth / 2.6, sy = (im.naturalHeight - l) * 0.17; cx.drawImage(im, (im.naturalWidth - l) / 2, sy, l, l, x - r, y - r, r * 2, r * 2); }
+    cx.restore(); cx.strokeStyle = '#fff'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
+  }
+  function goleiro(x, y, ang, quem) {
+    cx.save(); cx.translate(x, y); cx.rotate(ang);
+    cx.strokeStyle = CORES[quem]; cx.lineWidth = 7; cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(-8, 8); cx.lineTo(-24, -26); cx.moveTo(8, 8); cx.lineTo(24, -26); cx.stroke();          // braços
+    cx.strokeStyle = '#3e2723'; cx.beginPath(); cx.moveTo(-6, 34); cx.lineTo(-12, 56); cx.moveTo(6, 34); cx.lineTo(12, 56); cx.stroke(); // pernas
+    cx.fillStyle = CORES[quem]; cx.beginPath(); cx.roundRect ? cx.roundRect(-14, 0, 28, 38, 8) : cx.rect(-14, 0, 28, 38); cx.fill();
+    cx.fillStyle = '#fff'; cx.font = '900 14px sans-serif'; cx.textAlign = 'center'; cx.fillText('1', 0, 24);
+    cx.fillStyle = '#fff'; cx.strokeStyle = '#999'; cx.lineWidth = 1.5; [[-26, -30], [26, -30]].forEach(([a, b]) => { cx.beginPath(); cx.arc(a, b, 7, 0, 7); cx.fill(); cx.stroke(); }); // luvas
+    rosto(rostos[quem], 0, -12, 15);
+    cx.restore();
+  }
+  function bola(x, y, r) {
+    cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); cx.ellipse(x, y + r * 0.9, r, r * 0.35, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#fff'; cx.strokeStyle = '#222'; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = '#ff4f9a'; cx.beginPath(); cx.arc(x, y, r * 0.38, 0, 7); cx.fill();
+    for (let i = 0; i < 5; i++) { const a = i * 1.2566; cx.beginPath(); cx.arc(x + Math.cos(a) * r * 0.75, y + Math.sin(a) * r * 0.75, r * 0.18, 0, 7); cx.fill(); }
+  }
+  function alvo(p, tipo) {
+    const x = gx(p.x), y = gy(p.y);
+    if (tipo === 'chute') { cx.strokeStyle = '#ffeb3b'; cx.lineWidth = 3; cx.setLineDash([5, 4]); cx.beginPath(); cx.arc(x, y, 14, 0, 7); cx.stroke(); cx.setLineDash([]); cx.beginPath(); cx.moveTo(x - 20, y); cx.lineTo(x + 20, y); cx.moveTo(x, y - 20); cx.lineTo(x, y + 20); cx.stroke(); }
+    else { cx.font = '26px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('🧤', x, y); cx.textBaseline = 'alphabetic'; }
+  }
+  function aneis(p) {
+    // mostra a área do agarra / espalma / ponta dos dedos em volta do pulo
+    [[PONTAS, 'rgba(255,235,59,.18)'], [ESPALMA, 'rgba(255,152,0,.22)'], [AGARRA, 'rgba(76,175,80,.3)']].forEach(([m, c]) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(gx(p.x), gy(p.y), m / MW * G.w, m / MH * G.h, 0, 0, 7); cx.fill(); });
+  }
+  function cena(t) {
+    // céu e arquibancada
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5b3a8c'); g.addColorStop(0.32, '#ff8fb8'); g.addColorStop(0.33, '#43a047'); g.addColorStop(1, '#2e7d32'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) { cx.fillStyle = ['#ffd54f', '#4fd1c5', '#fff', '#ff4f9a'][i % 4]; cx.beginPath(); cx.arc((i * 37) % W, 18 + ((i * 53) % 50) + Math.sin(t / 300 + i) * 1.5, 4, 0, 7); cx.fill(); }
+    for (let i = 0; i < 8; i++) { cx.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; cx.fillRect(0, 150 + i * 40, W, 40); }
+    // linhas do campo
+    cx.strokeStyle = 'rgba(255,255,255,.85)'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(0, G.y0 + G.h); cx.lineTo(W, G.y0 + G.h); cx.stroke();
+    cx.beginPath(); cx.moveTo(G.x0 - 18, G.y0 + G.h); cx.lineTo(G.x0 - 34, G.y0 + G.h + 46); cx.lineTo(G.x0 + G.w + 34, G.y0 + G.h + 46); cx.lineTo(G.x0 + G.w + 18, G.y0 + G.h); cx.stroke();
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(MARCA.x, MARCA.y + 10, 6, 3, 0, 0, 7); cx.fill();
+    // rede
+    cx.fillStyle = 'rgba(255,255,255,.12)'; cx.fillRect(G.x0, G.y0, G.w, G.h);
+    cx.strokeStyle = 'rgba(255,255,255,.35)'; cx.lineWidth = 1;
+    const bojo = anim && anim.r === 'gol' && (t - anim.t0) > 750 ? Math.sin(Math.min(1, ((t - anim.t0) - 750) / 300) * Math.PI) * 6 : 0;
+    for (let i = 0; i <= 30; i++) { cx.beginPath(); cx.moveTo(G.x0 + i * 10, G.y0); cx.lineTo(G.x0 + i * 10 + (bojo && Math.abs(G.x0 + i * 10 - gx(anim.c.x)) < 40 ? bojo : 0), G.y0 + G.h); cx.stroke(); }
+    for (let j = 0; j <= 10; j++) { cx.beginPath(); cx.moveTo(G.x0, G.y0 + j * 10); cx.lineTo(G.x0 + G.w, G.y0 + j * 10); cx.stroke(); }
+    // traves de chocolate branco
+    cx.strokeStyle = '#fff8ec'; cx.lineWidth = 8; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(G.x0, G.y0 + G.h + 2); cx.lineTo(G.x0, G.y0); cx.lineTo(G.x0 + G.w, G.y0); cx.lineTo(G.x0 + G.w, G.y0 + G.h + 2); cx.stroke();
+    cx.strokeStyle = '#ff8fb8'; cx.lineWidth = 3; cx.setLineDash([8, 8]); cx.stroke(); cx.setLineDash([]);
+  }
+  function desenhar(t) {
+    cena(t);
+    const kk = kicker(k), gol = 1 - kk;
+    if (anim) {
+      const e = t - anim.t0, tv = suave(e / 750), tg = suave((e - 120) / 600);
+      if (e > 1000) { aneis(anim.d); alvo(anim.c, 'chute'); }
+      const dx = gx(anim.d.x), dy = gy(anim.d.y);
+      const ang = Math.max(-1.3, Math.min(1.3, (dx - CENTRO.x) / 110)) * tg;
+      goleiro(lerp(CENTRO.x, dx - Math.sin(ang) * 30, tg), lerp(CENTRO.y, dy + Math.cos(ang) * 8, tg), ang, gol);
+      // bola
+      const cxp = gx(anim.c.x), cyp = gy(anim.c.y);
+      let bx, by, br;
+      if (e < 750 || anim.r === 'gol') { const tt = Math.min(1, e / 750); bx = lerp(MARCA.x, cxp, tv); by = lerp(MARCA.y, cyp, tv) - Math.sin(tt * Math.PI) * 30; br = lerp(13, 7, tv); }
+      else if (anim.r === 'agarrou') { bx = lerp(cxp, dx, suave((e - 750) / 200)); by = lerp(cyp, dy, suave((e - 750) / 200)); br = 7; }
+      else { const s = (e - 750) / 1000, sx = Math.sign(cxp - dx) || anim.dir; bx = cxp + sx * s * (anim.r === 'espalmou' ? 260 : 120); by = cyp - s * (anim.r === 'pontas' ? 220 : 40) + s * s * 120; br = 7; }
+      bola(bx, by, br);
+      if (e > 800) {
+        const txt = { gol: 'GOOOOL! ⚽', agarrou: 'AGARROU! 🧤', espalmou: 'ESPALMOU! ✋', pontas: 'NA PONTA DOS DEDOS! 🤏' }[anim.r];
+        const s = Math.min(1, (e - 800) / 250);
+        cx.save(); cx.translate(W / 2, 300); cx.scale(0.6 + 0.4 * s, 0.6 + 0.4 * s); cx.font = `900 ${anim.r === 'pontas' ? 26 : 38}px sans-serif`; cx.textAlign = 'center'; cx.lineWidth = 7; cx.strokeStyle = '#3e2723'; cx.strokeText(txt, 0, 0); cx.fillStyle = anim.r === 'gol' ? '#ffeb3b' : '#fff'; cx.fillText(txt, 0, 0); cx.restore();
+      }
+      rosto(rostos[kk], MARCA.x - 44, MARCA.y + 18, 20);
+    } else {
+      goleiro(CENTRO.x + Math.sin(t / 400) * 6, CENTRO.y, 0, gol);
+      bola(MARCA.x, MARCA.y, 13);
+      if (cobr) rosto(rostos[kk], MARCA.x - 44, MARCA.y + 18, 20);
+      if (mira) alvo(mira, fase === 'chute' ? 'chute' : 'defesa');
+      if (['chute', 'defesa'].includes(fase) && !mira && !acabou) { cx.globalAlpha = 0.5 + 0.3 * Math.sin(t / 200); cx.fillStyle = '#fff'; cx.font = '800 15px sans-serif'; cx.textAlign = 'center'; cx.fillText(fase === 'chute' ? '👆 toque no gol para mirar' : '👆 toque no gol para pular', W / 2, G.y0 + G.h + 76); cx.globalAlpha = 1; }
+    }
+    requestAnimationFrame(desenhar);
+  }
+
+  // ---------- tela inicial ----------
+  const esc = $('escolha');
+  IDS.forEach((id) => { const b = document.createElement('button'); b.type = 'button'; b.title = nomesT[id]; b.setAttribute('aria-label', nomesT[id]); b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === heroi)); b.onclick = () => { heroi = id; esc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); }; esc.appendChild(b); });
+  $('dif').querySelectorAll('button').forEach((b) => (b.onclick = () => { nivel = b.dataset.n; $('dif').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  document.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => {
+    const m = b.dataset.m; $('msg-tela').textContent = '';
+    if (m === 'cpu' || m === 'local') return comecar(m);
+    if (m === 'criar') return abreSala((p) => p.criar(heroi));
+    const c = $('cod').value.trim().toUpperCase(); if (!c) { $('msg-tela').textContent = 'Digite o código da sala.'; return; }
+    abreSala((p) => p.entrar(c, heroi));
+  }));
+  const q = new URLSearchParams(location.search).get('sala');
+  if (q) { $('cod').value = q.toUpperCase(); $('msg-tela').style.color = 'var(--choco)'; $('msg-tela').textContent = `Escolha seu personagem e toque em "Entrar" para jogar na sala ${q.toUpperCase()}.`; }
+  cobr = []; k = 0; placar();
+  requestAnimationFrame(desenhar);
+  window.__pen = { get fase() { return fase; }, get cobr() { return cobr; }, get k() { return k; }, get acabou() { return acabou; }, get eu() { return eu; }, mirar: (x, y) => { mira = { x, y }; $('confirma').disabled = false; }, confirmar, resultado, decidido: (arr) => { const s = cobr; cobr = arr; const v = decidido(); cobr = s; return v; } };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

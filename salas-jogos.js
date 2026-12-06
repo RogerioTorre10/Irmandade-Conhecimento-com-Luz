@@ -4,7 +4,7 @@
 const crypto = require("crypto");
 const express = require("express");
 
-const JOGOS = new Set(["dama", "xadrez", "forca", "naval", "catapulta"]);
+const JOGOS = new Set(["dama", "xadrez", "forca", "naval", "catapulta", "velha", "penaltis"]);
 const MAX_SALAS = 500;
 const VIDA_MS = 3 * 60 * 60 * 1000;
 const ESPERA_MS = 25 * 1000;
