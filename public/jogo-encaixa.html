@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Encaixa Doce • Doce Confusão</title>
+<meta name="description" content="Encaixa Doce: arraste as peças de doce para o tabuleiro, complete linhas e colunas para estourar e faça combos! — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:460px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:16px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 12px;margin:0 auto 8px}
+  .hud b{color:var(--rosa-dk)}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);touch-action:none;user-select:none;-webkit-user-select:none;background:#3b1f0d}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 200px);object-fit:contain;margin:0 auto}
+  .modos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .modos .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .jd-caixa{max-height:92vh;overflow:auto}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Encaixa Doce<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>⭐ <b id="pontos">0</b></span><span>🏆 <b id="recorde">0</b></span><span>🔥 Combo <b id="combo">0</b></span></div>
+  <div class="palco"><canvas id="tela-jogo" width="400" height="600" aria-label="Tabuleiro de doces"></canvas></div>
+  <p class="dicas">Arraste as peças de baixo para o tabuleiro. Complete uma linha ou coluna inteira para estourar!</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🧱 Encaixa Doce</h2>
+    <div id="tela-p">
+      <ul style="text-align:left">
+        <li>🍬 Arraste as <b>3 peças de doce</b> para o tabuleiro, em qualquer lugar onde caibam.</li>
+        <li>💥 Completou uma <b>linha ou coluna</b>? Ela estoura e dá pontos.</li>
+        <li>🔥 Estourou várias de uma vez ou seguidas? <b>Combo!</b> Vale muito mais.</li>
+        <li>😱 Quando nenhuma peça couber mais, o jogo acaba. Pense antes de encaixar!</li>
+      </ul>
+    </div>
+    <div class="modos" id="modos">
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · peças pequenas</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · peças grandes</button>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Jogar</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, N = 8, M = 14, CEL = (W - 2 * M) / N, TOPO = 16, BANDEJA = TOPO + N * CEL + 40;
+  const CORES = [['#ff4f9a', '#ffc1d9'], ['#ffb300', '#ffe082'], ['#43a047', '#a5d6a7'], ['#1e88e5', '#90caf9'], ['#8e24aa', '#ce93d8'], ['#6d4c41', '#bcaaa4'], ['#ff7043', '#ffccbc']];
+  const PECAS = {
+    pequenas: [[[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [1, 1]], [[1, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1]]],
+    medias: [[[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [0, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [2, 0], [0, 1]], [[1, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [2, 1]]],
+    grandes: [[[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]], [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]]
+  };
+  const MODOS = { facil: { p: [6, 3, 1] }, medio: { p: [4, 4, 2] }, dificil: { p: [3, 4, 3] } };
+  let modo = 'facil', grade, pecas, pontos = 0, combo = 0, arrasto = null, jogando = false, efeitos = [], textos = [], ultimo = 0;
+
+  function sorteia() {
+    const pesos = MODOS[modo].p, tot = pesos[0] + pesos[1] + pesos[2]; let r = Math.random() * tot;
+    const grupo = r < pesos[0] ? 'pequenas' : r < pesos[0] + pesos[1] ? 'medias' : 'grandes';
+    const lista = PECAS[grupo]; return { cel: lista[Math.floor(Math.random() * lista.length)], cor: Math.floor(Math.random() * CORES.length), usada: false };
+  }
+  function novaMao() { pecas = [sorteia(), sorteia(), sorteia()]; }
+  const cabe = (p, r, c) => p.cel.every(([dx, dy]) => { const rr = r + dy, cc = c + dx; return rr >= 0 && cc >= 0 && rr < N && cc < N && grade[rr][cc] === null; });
+  const cabeEmAlgumLugar = (p) => { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (cabe(p, r, c)) return true; return false; };
+
+  function colocar(p, r, c) {
+    p.cel.forEach(([dx, dy]) => (grade[r + dy][c + dx] = p.cor)); p.usada = true; pontos += p.cel.length; JD.som('move');
+    // linhas e colunas completas
+    const linhas = [], colunas = [];
+    for (let i = 0; i < N; i++) { if (grade[i].every((v) => v !== null)) linhas.push(i); if (grade.every((l) => l[i] !== null)) colunas.push(i); }
+    const n = linhas.length + colunas.length;
+    if (n) {
+      combo++;
+      linhas.forEach((i) => { for (let k = 0; k < N; k++) efeitos.push({ r: i, c: k, cor: grade[i][k], t: 0 }); });
+      colunas.forEach((i) => { for (let k = 0; k < N; k++) efeitos.push({ r: k, c: i, cor: grade[k][i], t: 0 }); });
+      linhas.forEach((i) => { for (let k = 0; k < N; k++) grade[i][k] = null; });
+      colunas.forEach((i) => { for (let k = 0; k < N; k++) grade[k][i] = null; });
+      const ganho = n * 10 * n * Math.max(1, combo);
+      pontos += ganho; JD.som(n > 1 || combo > 2 ? 'vitoria' : 'come');
+      textos.push({ t: (n > 1 ? `${n} de uma vez! ` : '') + (combo > 1 ? `Combo x${combo}! ` : '') + `+${ganho}`, k: 0 });
+      if (grade.every((l) => l.every((v) => v === null))) { pontos += 300; textos.push({ t: '✨ Tabuleiro limpo! +300', k: -0.4 }); JD.confete(); }
+    } else combo = 0;
+    if (pecas.every((x) => x.usada)) novaMao();
+    hud();
+    if (!pecas.some((x) => !x.usada && cabeEmAlgumLugar(x))) setTimeout(fim, 700);
+  }
+  function hud() { $('pontos').textContent = pontos; $('combo').textContent = combo; $('recorde').textContent = Math.max(pontos, JD.ler('encaixa:recorde:' + modo, 0)); }
+
+  // ---------- desenho ----------
+  function bloco(x, y, s, cor, alfa) {
+    const [c1, c2] = CORES[cor]; cx.save(); if (alfa !== undefined) cx.globalAlpha = alfa;
+    const g = cx.createLinearGradient(x, y, x, y + s); g.addColorStop(0, c2); g.addColorStop(1, c1);
+    cx.fillStyle = g; cx.beginPath(); cx.roundRect ? cx.roundRect(x + 1.5, y + 1.5, s - 3, s - 3, s * 0.22) : cx.rect(x + 1.5, y + 1.5, s - 3, s - 3); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.55)'; cx.beginPath(); cx.ellipse(x + s * 0.32, y + s * 0.28, s * 0.18, s * 0.1, -0.5, 0, 7); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.75)'; [[0.62, 0.55], [0.4, 0.7], [0.7, 0.78]].forEach(([a, b]) => cx.fillRect(x + s * a, y + s * b, s * 0.08, s * 0.04));   // granulado
+    cx.restore();
+  }
+  function posMao(i, p) {
+    const w = Math.max(...p.cel.map(([x]) => x)) + 1, h = Math.max(...p.cel.map(([, y]) => y)) + 1, s = CEL * 0.55;
+    return { x: (W / 3) * i + W / 6 - (w * s) / 2, y: BANDEJA + 30 + (3 * CEL * 0.55 - h * s) / 2, s };
+  }
+  function desenhar(t) {
+    const dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5c3317'); g.addColorStop(1, '#3b1f0d'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    // tabuleiro
+    cx.fillStyle = '#2b160a'; cx.fillRect(M - 4, TOPO - 4, N * CEL + 8, N * CEL + 8);
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const x = M + c * CEL, y = TOPO + r * CEL;
+      if (grade && grade[r][c] !== null) bloco(x, y, CEL, grade[r][c]);
+      else { cx.fillStyle = (r + c) % 2 ? '#4e2a12' : '#563015'; cx.fillRect(x + 1, y + 1, CEL - 2, CEL - 2); }
+    }
+    // prévia de onde a peça vai cair
+    if (arrasto && arrasto.alvo) { const { r, c, ok } = arrasto.alvo; arrasto.p.cel.forEach(([dx, dy]) => { const rr = r + dy, cc = c + dx; if (rr >= 0 && cc >= 0 && rr < N && cc < N) { if (ok) bloco(M + cc * CEL, TOPO + rr * CEL, CEL, arrasto.p.cor, 0.45); else { cx.fillStyle = 'rgba(255,60,60,.35)'; cx.fillRect(M + cc * CEL, TOPO + rr * CEL, CEL, CEL); } } }); }
+    // estouro
+    efeitos = efeitos.filter((e) => (e.t += dt * 2.5) < 1);
+    efeitos.forEach((e) => { const s = CEL * (1 + e.t * 0.5), x = M + e.c * CEL + CEL / 2 - s / 2, y = TOPO + e.r * CEL + CEL / 2 - s / 2; bloco(x, y, s, e.cor, 1 - e.t); });
+    // bandeja com as 3 peças
+    cx.fillStyle = 'rgba(255,255,255,.08)'; cx.beginPath(); cx.roundRect ? cx.roundRect(8, BANDEJA + 10, W - 16, 3 * CEL * 0.55 + 40, 18) : cx.rect(8, BANDEJA + 10, W - 16, 140); cx.fill();
+    if (pecas) pecas.forEach((p, i) => {
+      if (p.usada || (arrasto && arrasto.i === i)) return;
+      const { x, y, s } = posMao(i, p), cabeAinda = !grade || cabeEmAlgumLugar(p);
+      p.cel.forEach(([dx, dy]) => bloco(x + dx * s, y + dy * s, s, p.cor, cabeAinda ? 1 : 0.35));
+    });
+    // peça sendo arrastada (um pouco acima do dedo)
+    if (arrasto) arrasto.p.cel.forEach(([dx, dy]) => bloco(arrasto.x + dx * CEL, arrasto.y + dy * CEL, CEL, arrasto.p.cor, 0.95));
+    textos = textos.filter((x) => (x.k += dt) < 1.4);
+    textos.forEach((x, i) => { if (x.k < 0) return; cx.globalAlpha = Math.max(0, 1 - x.k / 1.4); cx.font = '900 26px sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#3b1f0d'; cx.fillStyle = '#ffd54f'; const y = TOPO + N * CEL / 2 - x.k * 40 + i * 34; cx.strokeText(x.t, W / 2, y); cx.fillText(x.t, W / 2, y); cx.globalAlpha = 1; });
+    requestAnimationFrame(desenhar);
+  }
+
+  // ---------- arrastar ----------
+  const ponto = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) }; };
+  const SOBE = CEL * 1.6;   // a peça fica acima do dedo para dar para ver
+  cv.addEventListener('pointerdown', (e) => {
+    if (!jogando) return; const p = ponto(e);
+    pecas.forEach((pc, i) => { if (pc.usada || arrasto) return; const { x, y, s } = posMao(i, pc); const w = (Math.max(...pc.cel.map(([a]) => a)) + 1) * s, h = (Math.max(...pc.cel.map(([, b]) => b)) + 1) * s; if (p.x > x - 20 && p.x < x + w + 20 && p.y > y - 20 && p.y < y + h + 20) { arrasto = { i, p: pc, dx: (w / s) * CEL / 2, dy: (h / s) * CEL / 2 }; move(p); cv.setPointerCapture(e.pointerId); JD.som('clique'); } });
+  });
+  function move(p) {
+    arrasto.x = p.x - arrasto.dx; arrasto.y = p.y - arrasto.dy - SOBE;
+    const c = Math.round((arrasto.x - M) / CEL), r = Math.round((arrasto.y - TOPO) / CEL);
+    arrasto.alvo = r > -3 && r < N + 1 ? { r, c, ok: cabe(arrasto.p, r, c) } : null;
+  }
+  cv.addEventListener('pointermove', (e) => { if (arrasto) move(ponto(e)); });
+  const solta = () => { if (!arrasto) return; const a = arrasto; arrasto = null; if (a.alvo && a.alvo.ok) colocar(a.p, a.alvo.r, a.alvo.c); else JD.som('erro'); };
+  cv.addEventListener('pointerup', solta); cv.addEventListener('pointercancel', () => (arrasto = null));
+
+  function fim() {
+    if (!jogando) return; jogando = false; JD.som('derrota');
+    const chave = 'encaixa:recorde:' + modo, rec = JD.ler(chave, 0), novo = pontos > rec; if (novo) { JD.gravar(chave, pontos); JD.confete(); }
+    $('tela-t').textContent = '😱 Não cabe mais nada!';
+    $('tela-p').innerHTML = `<p>Você fez <b>${pontos}</b> ⭐.</p><p>${novo ? '🏆 Novo recorde!' : 'Recorde: <b>' + rec + '</b>'}</p>`;
+    $('tela-ok').textContent = '↺ Jogar de novo'; $('tela').classList.add('ativa');
+  }
+  function comecar() { grade = Array.from({ length: N }, () => new Array(N).fill(null)); pontos = 0; combo = 0; novaMao(); jogando = true; hud(); $('tela').classList.remove('ativa'); JD.som('clique'); }
+  $('tela-ok').onclick = comecar;
+  $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => { modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); hud(); });
+  grade = Array.from({ length: N }, () => new Array(N).fill(null)); hud(); requestAnimationFrame(desenhar);
+  window.__encaixa = { get grade() { return grade; }, get pecas() { return pecas; }, get pontos() { return pontos; }, get jogando() { return jogando; }, cabe, colocar };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

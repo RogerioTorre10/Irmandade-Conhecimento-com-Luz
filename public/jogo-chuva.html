@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Chuva de Doces • Doce Confusão</title>
+<meta name="description" content="Chuva de Doces: as peças de doce caem do céu da Vila Doce Confusão. Gire, encaixe e complete linhas para estourar! — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:460px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:15px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 12px;margin:0 auto 8px}
+  .hud b{color:var(--rosa-dk)}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);touch-action:none;user-select:none;-webkit-user-select:none;background:#2b1d52}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 270px);object-fit:contain;margin:0 auto}
+  .controles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+  .controles .jd-btn{padding:12px 0;font-size:20px;touch-action:manipulation}
+  .modos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .modos .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .jd-caixa{max-height:92vh;overflow:auto}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Chuva de Doces<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>⭐ <b id="pontos">0</b></span><span>Nível <b id="nivel">1</b></span><span>Linhas <b id="linhas">0</b></span></div>
+  <div class="palco" id="palco"><canvas id="tela-jogo" width="420" height="620" aria-label="Poço de doces"></canvas></div>
+  <div class="controles">
+    <button type="button" class="jd-btn choco" id="b-esq" aria-label="Esquerda">⬅</button>
+    <button type="button" class="jd-btn choco" id="b-gira" aria-label="Girar">↻</button>
+    <button type="button" class="jd-btn choco" id="b-desce" aria-label="Descer">⬇</button>
+    <button type="button" class="jd-btn" id="b-cai" aria-label="Cair de vez">⤓</button>
+    <button type="button" class="jd-btn choco" id="b-dir" aria-label="Direita">➡</button>
+  </div>
+  <p class="dicas">Toque na tela para girar, arraste para os lados para mover e arraste para baixo para cair de vez. No computador: setas, ↑ gira e espaço cai de vez.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🍬 Chuva de Doces</h2>
+    <div id="tela-p">
+      <ul style="text-align:left">
+        <li>🍬 Peças de doce caem do céu da Vila Doce Confusão.</li>
+        <li>↻ Gire e mova para encaixar sem deixar buracos.</li>
+        <li>💥 Linha completa estoura! 4 linhas de uma vez valem muito mais.</li>
+        <li>⚡ A cada 10 linhas sobe o nível, e a chuva fica mais rápida.</li>
+      </ul>
+    </div>
+    <div class="modos" id="modos">
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · devagar</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · rápido</button>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Jogar</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const COLS = 10, ROWS = 20, CEL = 30, X0 = 10, Y0 = 10, W = cv.width, H = cv.height, LAT = X0 + COLS * CEL + 10;
+  const CORES = [['#ff4f9a', '#ffc1d9'], ['#ffb300', '#ffe082'], ['#43a047', '#a5d6a7'], ['#1e88e5', '#90caf9'], ['#8e24aa', '#ce93d8'], ['#6d4c41', '#bcaaa4'], ['#ff7043', '#ffccbc']];
+  const FORMAS = [
+    [[0, 1], [1, 1], [2, 1], [3, 1]],          // I
+    [[0, 0], [0, 1], [1, 1], [2, 1]],          // J
+    [[2, 0], [0, 1], [1, 1], [2, 1]],          // L
+    [[1, 0], [2, 0], [1, 1], [2, 1]],          // O
+    [[1, 0], [2, 0], [0, 1], [1, 1]],          // S
+    [[1, 0], [0, 1], [1, 1], [2, 1]],          // T
+    [[0, 0], [1, 0], [1, 1], [2, 1]]           // Z
+  ];
+  const MODOS = { facil: 1, medio: 4, dificil: 8 };
+  let modo = 'facil', poco, peca, prox, saco = [], pontos = 0, linhas = 0, nivel = 1, jogando = false, cair = 0, ultimo = 0, piscando = [], textos = [];
+
+  function tira() { if (!saco.length) { saco = [0, 1, 2, 3, 4, 5, 6].sort(() => Math.random() - 0.5); } return saco.pop(); }
+  function nova(t) { const tam = t === 0 ? 4 : t === 3 ? 4 : 3; return { t, cel: FORMAS[t].map((p) => p.slice()), x: 3, y: -1, tam }; }
+  function pode(p, cel, x, y) { return cel.every(([a, b]) => { const cc = x + a, rr = y + b; return cc >= 0 && cc < COLS && rr < ROWS && (rr < 0 || poco[rr][cc] === null); }); }
+  function girar() {
+    if (!jogando || peca.t === 3) return;
+    const n = peca.tam - 1, cel = peca.cel.map(([a, b]) => [n - b, a]);
+    for (const k of [0, -1, 1, -2, 2]) if (pode(peca, cel, peca.x + k, peca.y)) { peca.cel = cel; peca.x += k; JD.som('move'); return; }
+  }
+  function mover(d) { if (jogando && pode(peca, peca.cel, peca.x + d, peca.y)) { peca.x += d; JD.som('clique'); } }
+  function descer() { if (!jogando) return false; if (pode(peca, peca.cel, peca.x, peca.y + 1)) { peca.y++; return true; } fixar(); return false; }
+  function cairDeVez() { if (!jogando) return; let n = 0; while (pode(peca, peca.cel, peca.x, peca.y + 1)) { peca.y++; n++; } pontos += n * 2; fixar(); }
+  function fixar() {
+    let fora = false;
+    peca.cel.forEach(([a, b]) => { const rr = peca.y + b; if (rr < 0) fora = true; else poco[rr][peca.x + a] = peca.t; });
+    if (fora) { fim(); return; }
+    const cheias = []; for (let r = 0; r < ROWS; r++) if (poco[r].every((v) => v !== null)) cheias.push(r);
+    if (cheias.length) {
+      piscando = cheias.map((r) => ({ r, cores: poco[r].slice(), t: 0 }));
+      cheias.forEach((r) => { poco.splice(r, 1); poco.unshift(new Array(COLS).fill(null)); });
+      const tabela = [0, 100, 300, 500, 800], g = tabela[cheias.length] * nivel; pontos += g; linhas += cheias.length;
+      textos.push({ t: (cheias.length === 4 ? '🍬 DOCE TOTAL! ' : '') + '+' + g, k: 0 });
+      JD.som(cheias.length >= 3 ? 'vitoria' : 'come'); if (cheias.length === 4) JD.confete();
+      const nv = MODOS[modo] + Math.floor(linhas / 10); if (nv > nivel) { nivel = nv; textos.push({ t: '⚡ Nível ' + nivel + '!', k: -0.5 }); }
+    } else JD.som('move');
+    peca = nova(prox); prox = tira();
+    if (!pode(peca, peca.cel, peca.x, peca.y)) fim();
+    hud();
+  }
+  const velocidade = () => Math.max(0.06, 0.8 * Math.pow(0.83, nivel - 1));
+  function hud() { $('pontos').textContent = pontos; $('nivel').textContent = nivel; $('linhas').textContent = linhas; }
+
+  // ---------- desenho ----------
+  function bloco(x, y, s, t, alfa) {
+    const [c1, c2] = CORES[t]; cx.save(); if (alfa !== undefined) cx.globalAlpha = alfa;
+    const g = cx.createLinearGradient(x, y, x, y + s); g.addColorStop(0, c2); g.addColorStop(1, c1);
+    cx.fillStyle = g; cx.beginPath(); cx.roundRect ? cx.roundRect(x + 1, y + 1, s - 2, s - 2, s * 0.22) : cx.rect(x + 1, y + 1, s - 2, s - 2); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.55)'; cx.beginPath(); cx.ellipse(x + s * 0.32, y + s * 0.28, s * 0.18, s * 0.1, -0.5, 0, 7); cx.fill();
+    cx.fillStyle = 'rgba(255,255,255,.7)'; cx.fillRect(x + s * 0.62, y + s * 0.6, s * 0.1, s * 0.05); cx.fillRect(x + s * 0.35, y + s * 0.74, s * 0.1, s * 0.05);
+    cx.restore();
+  }
+  function desenhar(t) {
+    const dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+    if (jogando) { cair += dt; if (cair >= velocidade()) { cair = 0; descer(); } }
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b1d52'); g.addColorStop(1, '#6a3d7a'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 24; i++) { cx.fillStyle = `rgba(255,255,255,${0.1 + 0.1 * Math.sin(t / 600 + i)})`; cx.fillRect((i * 97) % W, (i * 61) % H, 2, 2); }
+    // poço
+    cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(X0, Y0, COLS * CEL, ROWS * CEL);
+    cx.strokeStyle = 'rgba(255,255,255,.05)'; for (let c = 1; c < COLS; c++) { cx.beginPath(); cx.moveTo(X0 + c * CEL, Y0); cx.lineTo(X0 + c * CEL, Y0 + ROWS * CEL); cx.stroke(); }
+    if (poco) poco.forEach((l, r) => l.forEach((v, c) => { if (v !== null) bloco(X0 + c * CEL, Y0 + r * CEL, CEL, v); }));
+    piscando = piscando.filter((p) => (p.t += dt * 3) < 1);
+    piscando.forEach((p) => { cx.fillStyle = `rgba(255,255,255,${1 - p.t})`; cx.fillRect(X0, Y0 + p.r * CEL, COLS * CEL, CEL); });
+    if (jogando && peca) {
+      // sombra de onde vai cair
+      let gy = peca.y; while (pode(peca, peca.cel, peca.x, gy + 1)) gy++;
+      peca.cel.forEach(([a, b]) => { if (gy + b >= 0) { cx.strokeStyle = 'rgba(255,255,255,.45)'; cx.lineWidth = 2; cx.strokeRect(X0 + (peca.x + a) * CEL + 3, Y0 + (gy + b) * CEL + 3, CEL - 6, CEL - 6); } });
+      peca.cel.forEach(([a, b]) => { if (peca.y + b >= 0) bloco(X0 + (peca.x + a) * CEL, Y0 + (peca.y + b) * CEL, CEL, peca.t); });
+    }
+    // lateral: próxima peça
+    cx.fillStyle = '#fff'; cx.font = '900 16px sans-serif'; cx.textAlign = 'left'; cx.fillText('Próxima', LAT, 34);
+    cx.fillStyle = 'rgba(0,0,0,.3)'; cx.fillRect(LAT - 2, 44, W - LAT - 8, 80);
+    if (prox !== undefined) FORMAS[prox].forEach(([a, b]) => bloco(LAT + 8 + a * 22, 60 + b * 22, 22, prox));
+    cx.fillStyle = '#ffd54f'; cx.font = '900 14px sans-serif'; cx.fillText('Nível ' + nivel, LAT, 160); cx.fillStyle = '#fff'; cx.fillText(linhas + ' linhas', LAT, 182);
+    textos = textos.filter((x) => (x.k += dt) < 1.5);
+    textos.forEach((x, i) => { if (x.k < 0) return; cx.globalAlpha = Math.max(0, 1 - x.k / 1.5); cx.font = '900 26px sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 6; cx.strokeStyle = '#3b1f0d'; cx.fillStyle = '#ffd54f'; const y = H / 2 - x.k * 40 + i * 32; cx.strokeText(x.t, X0 + COLS * CEL / 2, y); cx.fillText(x.t, X0 + COLS * CEL / 2, y); cx.globalAlpha = 1; });
+    requestAnimationFrame(desenhar);
+  }
+
+  function fim() {
+    if (!jogando) return; jogando = false; JD.som('derrota');
+    const chave = 'chuva:recorde:' + modo, rec = JD.ler(chave, 0), novo = pontos > rec; if (novo) { JD.gravar(chave, pontos); JD.confete(); }
+    $('tela-t').textContent = '🍬 O poço encheu!';
+    $('tela-p').innerHTML = `<p>Você fez <b>${pontos}</b> ⭐, com <b>${linhas}</b> linhas, até o nível <b>${nivel}</b>.</p><p>${novo ? '🏆 Novo recorde!' : 'Recorde: <b>' + rec + '</b>'}</p>`;
+    $('tela-ok').textContent = '↺ Jogar de novo'; $('tela').classList.add('ativa');
+  }
+  function comecar() { poco = Array.from({ length: ROWS }, () => new Array(COLS).fill(null)); saco = []; pontos = 0; linhas = 0; nivel = MODOS[modo]; prox = tira(); peca = nova(tira()); cair = 0; jogando = true; hud(); $('tela').classList.remove('ativa'); JD.som('clique'); }
+
+  // ---------- controles ----------
+  addEventListener('keydown', (e) => {
+    if (!jogando) return; const k = e.key;
+    if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', ' '].includes(k)) e.preventDefault();
+    if (k === 'ArrowLeft') mover(-1); if (k === 'ArrowRight') mover(1); if (k === 'ArrowDown') { if (descer()) pontos++; hud(); }
+    if (k === 'ArrowUp' || k === 'x') girar(); if (k === ' ') cairDeVez();
+  });
+  // botões com repetição ao segurar
+  function segura(id, fn) {
+    const b = $(id); let tm = 0, iv = 0;
+    const para = () => { clearTimeout(tm); clearInterval(iv); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); tm = setTimeout(() => (iv = setInterval(fn, 70)), 220); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, para));
+  }
+  segura('b-esq', () => mover(-1)); segura('b-dir', () => mover(1)); segura('b-desce', () => { if (descer()) pontos++; hud(); });
+  $('b-gira').addEventListener('pointerdown', (e) => { e.preventDefault(); girar(); });
+  $('b-cai').addEventListener('pointerdown', (e) => { e.preventDefault(); cairDeVez(); });
+  // gestos na tela
+  let ini = null, passos = 0;
+  cv.addEventListener('pointerdown', (e) => { ini = { x: e.clientX, y: e.clientY, t: performance.now() }; passos = 0; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!ini || !jogando) return; const r = cv.getBoundingClientRect(), passo = (CEL * r.width) / W;
+    const dx = e.clientX - ini.x; const n = Math.trunc(dx / passo);
+    while (passos < n) { mover(1); passos++; } while (passos > n) { mover(-1); passos--; }
+  });
+  cv.addEventListener('pointerup', (e) => {
+    if (!ini) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y, dtm = performance.now() - ini.t; ini = null;
+    if (dy > 60 && Math.abs(dy) > Math.abs(dx)) cairDeVez(); else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dtm < 300) girar();
+  });
+  $('tela-ok').onclick = comecar;
+  $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => { modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); });
+  hud(); requestAnimationFrame(desenhar);
+  window.__chuva = { get poco() { return poco; }, get peca() { return peca; }, get pontos() { return pontos; }, get linhas() { return linhas; }, get jogando() { return jogando; }, mover, girar, cairDeVez, pode };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
