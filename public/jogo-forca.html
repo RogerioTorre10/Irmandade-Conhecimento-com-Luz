@@ -307,6 +307,12 @@
     $('tela-t').textContent = t; $('tela-p').innerHTML = html;
     const ac = $('tela-acoes'); ac.innerHTML = '';
     (botoes || []).forEach(([txt, fn, cls]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'jd-btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; ac.appendChild(b); });
+    // convite para seguir a Irmandade nas telas de fim
+    if (/venceu|Empate|afundou|acabou/i.test(t) && window.RedesIrmandade) {
+      const d = document.createElement('div'); d.className = 'rd-fim';
+      d.innerHTML = '<p class="rd-tit">💛 Curtiu? Siga a Irmandade para ver as novidades e os jogos novos!</p>';
+      d.appendChild(window.RedesIrmandade.botoes(true)); $('tela-p').appendChild(d);
+    }
     $('tela').classList.add('ativa');
   }
   $('nome').value = JD.ler('forca:nome', '');
