@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Invasão Azeda • Doce Confusão</title>
+<meta name="description" content="Invasão Azeda: as balas azedas estão invadindo a Vila Doce Confusão! Defenda a doceria com o carrinho de granulado da turma. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:460px}
+  .hud{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-weight:800;font-size:16px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 12px;margin:0 auto 8px}
+  .hud b{color:var(--rosa-dk)}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);touch-action:none;user-select:none;-webkit-user-select:none;background:#0b1230}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 250px);object-fit:contain;margin:0 auto}
+  .controles{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:8px}
+  .controles .jd-btn{padding:12px 0;font-size:20px;touch-action:manipulation}
+  .modos{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+  .modos .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 10px}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .jd-caixa{max-height:92vh;overflow:auto}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Invasão Azeda<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud"><span>Onda <b id="onda">1</b></span><span>⭐ <b id="pontos">0</b></span><span id="vidas"></span></div>
+  <div class="palco"><canvas id="tela-jogo" width="400" height="600" aria-label="Céu da vila"></canvas></div>
+  <div class="controles">
+    <button type="button" class="jd-btn choco" id="b-esq" aria-label="Esquerda">⬅</button>
+    <button type="button" class="jd-btn" id="b-tiro" aria-label="Atirar">🍬 Atirar</button>
+    <button type="button" class="jd-btn choco" id="b-dir" aria-label="Direita">➡</button>
+  </div>
+  <p class="dicas">No celular: deslize o dedo na tela para mover. Enquanto o dedo estiver na tela, o carrinho atira sozinho. No computador: setas e espaço.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">👾 Invasão Azeda</h2>
+    <div id="tela-p">
+      <p>As <b>balas azedas</b> desceram do céu para azedar a festa da turma! Defenda a Vila Doce Confusão com o <b>carrinho de granulado</b>.</p>
+      <ul style="text-align:left">
+        <li>🍬 Atire granulado e estoure as balas azedas antes que cheguem ao chão.</li>
+        <li>🏠 Esconda-se atrás das casinhas de biscoito (elas vão se desmanchando).</li>
+        <li>☁️ Acerte a nuvem de algodão-doce que passa lá em cima: bônus surpresa!</li>
+        <li>💧 Cuidado com as gotas azedas que elas jogam: cada uma tira um ❤️.</li>
+      </ul>
+      <p style="margin:6px 0 0"><b>Quem pilota o carrinho?</b></p>
+      <div class="escolha" id="escolha"></div>
+    </div>
+    <div class="modos" id="modos">
+      <button type="button" class="jd-btn claro" data-m="facil" aria-pressed="true">😊 Fácil · 3❤️</button>
+      <button type="button" class="jd-btn claro" data-m="medio" aria-pressed="false">😎 Médio · 5❤️</button>
+      <button type="button" class="jd-btn claro" data-m="dificil" aria-pressed="false">🔥 Difícil · 10❤️</button>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Defender a vila!</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, CHAO = H - 40, PY = H - 70;
+  // vidas por modo: fácil 3, médio 5, difícil 10. No difícil as balas descem e atiram mais rápido.
+  const MODOS = { facil: { vidas: 3, vel: 0.8, tiroInimigo: 0.6, tiros: 2 }, medio: { vidas: 5, vel: 1, tiroInimigo: 1, tiros: 1 }, dificil: { vidas: 10, vel: 1.35, tiroInimigo: 1.7, tiros: 1 } };
+  // tipos de bala azeda (de cima para baixo)
+  const TIPOS = [{ cor: '#c6ff00', borda: '#827717', pts: 30, nome: 'limão' }, { cor: '#76ff03', borda: '#33691e', pts: 20, nome: 'maçã verde' }, { cor: '#ffea00', borda: '#f57f17', pts: 20, nome: 'abacaxi' }, { cor: '#ff9100', borda: '#bf360c', pts: 10, nome: 'tamarindo' }, { cor: '#ff4081', borda: '#880e4f', pts: 10, nome: 'cereja azeda' }];
+  const IDS = JD.TURMA.map(([id]) => id), nomesT = Object.fromEntries(JD.TURMA);
+  const imgs = {}; IDS.forEach((id) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+  let modo = 'facil', heroi = JD.ler('invasao:personagem', 'brigadeirao');
+  let vidas, pontos, onda, x, tiros, gotas, azedos, dirX, passoT, quadro, casas, nuvem, jogando = false, invul = 0, explosoes = [], ultimo = 0, recarga = 0, segurando = false, teclas = {};
+
+  function novaOnda() {
+    azedos = []; const linhas = 5, cols = 8, ox = 40, oy = 70 + Math.min(4, onda - 1) * 14;
+    for (let r = 0; r < linhas; r++) for (let c = 0; c < cols; c++) azedos.push({ x: ox + c * 40, y: oy + r * 34, t: r, vivo: true });
+    dirX = 1; passoT = 0; tiros = []; gotas = []; nuvem = null;
+    if (onda === 1 || !casas) montarCasas();
+  }
+  function montarCasas() {
+    casas = []; const n = 4;
+    for (let k = 0; k < n; k++) { const cx0 = (W / n) * k + W / n / 2 - 24; for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) { if (r === 0 && (c < 2 || c > 5)) continue; if (r === 1 && (c === 0 || c === 7)) continue; if (r >= 4 && c >= 3 && c <= 4) continue; casas.push({ x: cx0 + c * 6, y: PY - 70 + r * 6, vivo: true }); } }
+  }
+  function atirar() { if (!jogando || recarga > 0 || tiros.length >= MODOS[modo].tiros) return; tiros.push({ x, y: PY - 26 }); recarga = 0.22; JD.som('clique'); }
+
+  function passo(dt) {
+    const m = MODOS[modo];
+    // movimento do carrinho
+    const d = (teclas.ArrowRight ? 1 : 0) - (teclas.ArrowLeft ? 1 : 0) + (botao.dir ? 1 : 0) - (botao.esq ? 1 : 0);
+    if (d) x += d * 260 * dt; x = Math.max(24, Math.min(W - 24, x));
+    if (recarga > 0) recarga -= dt;
+    if (segurando || teclas[' '] || botao.tiro) atirar();
+    if (invul > 0) invul -= dt;
+    // granulado subindo
+    tiros.forEach((t) => (t.y -= 520 * dt));
+    // a tropa azeda anda em passos, mais rápida quando sobra pouca gente
+    const vivos = azedos.filter((a) => a.vivo);
+    const intervalo = Math.max(0.06, (0.05 + vivos.length / 40 * 0.75) / m.vel / (1 + (onda - 1) * 0.12));
+    passoT += dt;
+    if (passoT >= intervalo) {
+      passoT = 0; quadro = !quadro;
+      const minX = Math.min(...vivos.map((a) => a.x)), maxX = Math.max(...vivos.map((a) => a.x));
+      if ((dirX > 0 && maxX + 10 > W - 18) || (dirX < 0 && minX - 10 < 18)) { dirX = -dirX; vivos.forEach((a) => (a.y += 14)); }
+      else vivos.forEach((a) => (a.x += dirX * 8));
+      JD.som('move');
+    }
+    // gotas azedas: só as de baixo de cada coluna atiram
+    if (Math.random() < dt * (0.9 + onda * 0.15) * m.tiroInimigo && gotas.length < 3 + onda) {
+      const cols = {}; vivos.forEach((a) => { const k = Math.round(a.x / 10); if (!cols[k] || cols[k].y < a.y) cols[k] = a; });
+      const lista = Object.values(cols); const quem = lista[Math.floor(Math.random() * lista.length)];
+      if (quem) gotas.push({ x: quem.x, y: quem.y + 14, v: 170 + onda * 12 });
+    }
+    gotas.forEach((g) => (g.y += g.v * dt));
+    // nuvem de algodão-doce
+    if (!nuvem && Math.random() < dt * 0.06) nuvem = { x: Math.random() < 0.5 ? -40 : W + 40, y: 42 }, nuvem.v = nuvem.x < 0 ? 70 : -70;
+    if (nuvem) { nuvem.x += nuvem.v * dt; if (nuvem.x < -60 || nuvem.x > W + 60) nuvem = null; }
+    // colisões do granulado
+    tiros = tiros.filter((t) => {
+      if (t.y < 0) return false;
+      for (const a of vivos) if (a.vivo && Math.abs(t.x - a.x) < 15 && Math.abs(t.y - a.y) < 13) { a.vivo = false; pontos += TIPOS[a.t].pts * onda; explosoes.push({ x: a.x, y: a.y, cor: TIPOS[a.t].cor, k: 0 }); JD.som('come'); return false; }
+      if (nuvem && Math.abs(t.x - nuvem.x) < 28 && Math.abs(t.y - nuvem.y) < 14) { const b = [50, 100, 150, 300][Math.floor(Math.random() * 4)]; pontos += b; explosoes.push({ x: nuvem.x, y: nuvem.y, cor: '#f8bbd0', k: 0, txt: '+' + b }); nuvem = null; JD.som('vitoria'); return false; }
+      for (const c of casas) if (c.vivo && t.x > c.x - 1 && t.x < c.x + 7 && t.y > c.y && t.y < c.y + 7) { c.vivo = false; return false; }
+      return true;
+    });
+    // gotas acertando casas ou o carrinho
+    gotas = gotas.filter((g) => {
+      if (g.y > H) return false;
+      for (const c of casas) if (c.vivo && g.x > c.x - 2 && g.x < c.x + 8 && g.y > c.y && g.y < c.y + 7) { c.vivo = false; return false; }
+      if (invul <= 0 && Math.abs(g.x - x) < 22 && g.y > PY - 18 && g.y < PY + 12) { perdeVida(); return false; }
+      return true;
+    });
+    // a tropa amassa as casinhas que encosta
+    vivos.forEach((a) => casas.forEach((c) => { if (c.vivo && Math.abs(c.x - a.x) < 16 && Math.abs(c.y - a.y) < 14) c.vivo = false; }));
+    if (vivos.some((a) => a.y > PY - 24)) { vidas = 0; fim(); return; }
+    if (!azedos.some((a) => a.vivo)) { onda++; pontos += 100 * onda; JD.som('vitoria'); JD.confete(); explosoes.push({ x: W / 2, y: H / 2, cor: '#fff', k: 0, txt: '🎉 Onda ' + onda + '!' }); novaOnda(); }
+    hud();
+  }
+  function perdeVida() { vidas--; invul = 1.6; JD.som('erro'); explosoes.push({ x, y: PY, cor: '#ff5252', k: 0 }); if (navigator.vibrate) try { navigator.vibrate(150); } catch (_) {} hud(); if (vidas <= 0) fim(); }
+  function hud() { $('onda').textContent = onda || 1; $('pontos').textContent = pontos || 0; $('vidas').textContent = '❤️'.repeat(Math.max(0, vidas || 0)); }
+
+  // ---------- desenho ----------
+  function azedo(a) {
+    const T = TIPOS[a.t], s = 14;
+    cx.fillStyle = T.cor; cx.strokeStyle = T.borda; cx.lineWidth = 2.5;
+    // bala com pontas de papel torcido (mexem a cada passo)
+    const p = quadro ? 4 : -4;
+    cx.beginPath(); cx.moveTo(a.x - s, a.y); cx.lineTo(a.x - s - 8, a.y - 6 + p * 0.5); cx.lineTo(a.x - s - 8, a.y + 6 - p * 0.5); cx.closePath(); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.moveTo(a.x + s, a.y); cx.lineTo(a.x + s + 8, a.y - 6 - p * 0.5); cx.lineTo(a.x + s + 8, a.y + 6 + p * 0.5); cx.closePath(); cx.fill(); cx.stroke();
+    cx.beginPath(); cx.ellipse(a.x, a.y, s, s * 0.82, 0, 0, 7); cx.fill(); cx.stroke();
+    // cara de azedo
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(a.x - 5, a.y - 2, 3.6, 0, 7); cx.arc(a.x + 5, a.y - 2, 3.6, 0, 7); cx.fill();
+    cx.fillStyle = '#111'; cx.beginPath(); cx.arc(a.x - 4.5 + dirX, a.y - 1.5, 1.8, 0, 7); cx.arc(a.x + 5.5 + dirX, a.y - 1.5, 1.8, 0, 7); cx.fill();
+    cx.strokeStyle = '#111'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(a.x - 9, a.y - 8); cx.lineTo(a.x - 2, a.y - 5); cx.moveTo(a.x + 9, a.y - 8); cx.lineTo(a.x + 2, a.y - 5); cx.stroke();
+    cx.beginPath(); cx.moveTo(a.x - 4, a.y + 6); cx.quadraticCurveTo(a.x, a.y + (quadro ? 3 : 5), a.x + 4, a.y + 6); cx.stroke();
+  }
+  function carrinho(t) {
+    if (invul > 0 && Math.floor(t / 100) % 2) return;
+    const y = PY;
+    cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x, y + 14, 26, 6, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#ff6fa5'; cx.beginPath(); cx.roundRect ? cx.roundRect(x - 24, y - 6, 48, 18, 6) : cx.rect(x - 24, y - 6, 48, 18); cx.fill();
+    cx.fillStyle = '#fff'; for (let k = -20; k < 24; k += 10) cx.fillRect(x + k, y - 6, 5, 18);
+    cx.fillStyle = '#3e2723'; [[-14], [14]].forEach(([d]) => { cx.beginPath(); cx.arc(x + d, y + 13, 5, 0, 7); cx.fill(); });
+    cx.fillStyle = '#ffd54f'; cx.fillRect(x - 4, y - 24, 8, 18);   // cano de granulado
+    const im = imgs[heroi]; cx.save(); cx.beginPath(); cx.arc(x, y - 4, 12, 0, 7); cx.clip(); cx.fillStyle = '#fff'; cx.fill(); if (im && im.complete && im.naturalWidth) { const l = im.naturalWidth / 2.6, sy = (im.naturalHeight - l) * 0.17; cx.drawImage(im, (im.naturalWidth - l) / 2, sy, l, l, x - 12, y - 16, 24, 24); } cx.restore();
+    cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y - 4, 12, 0, 7); cx.stroke();
+  }
+  function desenhar(t) {
+    const dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+    if (jogando) passo(dt);
+    const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1230'); g.addColorStop(1, '#3a2350'); cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 50; i++) { cx.fillStyle = `rgba(255,255,255,${0.25 + 0.25 * Math.sin(t / 400 + i * 2)})`; cx.fillRect((i * 83) % W, (i * 47) % (H - 120), 2, 2); }
+    // chão de biscoito
+    cx.fillStyle = '#8d5a3b'; cx.fillRect(0, CHAO, W, H - CHAO); cx.fillStyle = '#ff8fb8'; cx.fillRect(0, CHAO, W, 5);
+    if (casas) casas.forEach((c) => { if (c.vivo) { cx.fillStyle = (Math.floor(c.x / 6) + Math.floor(c.y / 6)) % 2 ? '#c47a3a' : '#a0522d'; cx.fillRect(c.x, c.y, 6, 6); } });
+    if (azedos) azedos.forEach((a) => a.vivo && azedo(a));
+    if (nuvem) { cx.fillStyle = '#f8bbd0'; [[0, 0, 16], [-16, 4, 12], [16, 4, 12], [-6, -8, 12], [8, -7, 11]].forEach(([dx, dy, r]) => { cx.beginPath(); cx.arc(nuvem.x + dx, nuvem.y + dy, r, 0, 7); cx.fill(); }); cx.fillStyle = '#fff'; cx.font = '900 11px sans-serif'; cx.textAlign = 'center'; cx.fillText('?', nuvem.x, nuvem.y + 4); }
+    if (tiros) tiros.forEach((s) => { ['#ff4f9a', '#ffd54f', '#4fd1c5'].forEach((c, i) => { cx.fillStyle = c; cx.fillRect(s.x - 1.5, s.y + i * 6, 3, 5); }); });
+    if (gotas) gotas.forEach((d) => { cx.fillStyle = '#b2ff59'; cx.beginPath(); cx.moveTo(d.x, d.y - 8); cx.quadraticCurveTo(d.x + 6, d.y + 2, d.x, d.y + 5); cx.quadraticCurveTo(d.x - 6, d.y + 2, d.x, d.y - 8); cx.fill(); });
+    if (jogando || x) carrinho(t);
+    explosoes = explosoes.filter((e) => (e.k += dt * 2) < 1);
+    explosoes.forEach((e) => { cx.globalAlpha = 1 - e.k; if (e.txt) { cx.fillStyle = '#ffd54f'; cx.font = '900 24px sans-serif'; cx.textAlign = 'center'; cx.fillText(e.txt, e.x, e.y - e.k * 30); } else for (let i = 0; i < 8; i++) { const a = (i / 8) * 7; cx.fillStyle = e.cor; cx.fillRect(e.x + Math.cos(a) * 20 * e.k * 2, e.y + Math.sin(a) * 20 * e.k * 2, 4, 4); } cx.globalAlpha = 1; });
+    requestAnimationFrame(desenhar);
+  }
+
+  function nomeModo() { return { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil' }[modo]; }
+  function fim() {
+    if (!jogando) return; jogando = false; JD.som('derrota');
+    const chave = 'invasao:recorde:' + modo, rec = JD.ler(chave, 0), novo = pontos > rec; if (novo) { JD.gravar(chave, pontos); JD.confete(); }
+    $('tela-t').textContent = '💔 A vila azedou!';
+    $('tela-p').innerHTML = `<p>Você chegou à onda <b>${onda}</b> e fez <b>${pontos}</b> ⭐.</p><p>${novo ? '🏆 Novo recorde no modo ' + nomeModo() + '!' : 'Recorde no modo ' + nomeModo() + ': <b>' + rec + '</b>'}</p>`;
+    $('tela-ok').textContent = '↺ Jogar de novo'; $('tela').classList.add('ativa');
+  }
+  function comecar() { vidas = MODOS[modo].vidas; pontos = 0; onda = 1; x = W / 2; invul = 1; casas = null; novaOnda(); jogando = true; hud(); $('tela').classList.remove('ativa'); JD.som('clique'); JD.gravar('invasao:personagem', heroi); }
+
+  // ---------- controles ----------
+  const botao = {};
+  const ponto = (e) => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) * (W / r.width); };
+  cv.addEventListener('pointerdown', (e) => { segurando = true; cv.setPointerCapture(e.pointerId); x = ponto(e); });
+  cv.addEventListener('pointermove', (e) => { if (segurando) x = ponto(e); });
+  ['pointerup', 'pointercancel'].forEach((ev) => cv.addEventListener(ev, () => (segurando = false)));
+  [['b-esq', 'esq'], ['b-dir', 'dir'], ['b-tiro', 'tiro']].forEach(([id, k]) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); botao[k] = true; }); ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, () => (botao[k] = false))); });
+  addEventListener('keydown', (e) => { teclas[e.key] = true; if (jogando && ['ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); });
+  addEventListener('keyup', (e) => (teclas[e.key] = false));
+  const esc = $('escolha');
+  IDS.forEach((id) => { const b = document.createElement('button'); b.type = 'button'; b.title = nomesT[id]; b.setAttribute('aria-label', nomesT[id]); b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === heroi)); b.onclick = () => { heroi = id; esc.querySelectorAll('button').forEach((x2) => x2.setAttribute('aria-pressed', String(x2 === b))); JD.som('clique'); }; esc.appendChild(b); });
+  $('tela-ok').onclick = comecar;
+  $('modos').querySelectorAll('button').forEach((b) => b.onclick = () => { modo = b.dataset.m; $('modos').querySelectorAll('button').forEach((x2) => x2.setAttribute('aria-pressed', String(x2 === b))); });
+  hud(); requestAnimationFrame(desenhar);
+  window.__inv = { get azedos() { return azedos; }, get pontos() { return pontos; }, get vidas() { return vidas; }, get onda() { return onda; }, get jogando() { return jogando; }, setX: (v) => (x = v), atirar };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>

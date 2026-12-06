@@ -65,6 +65,8 @@ app.get("/api/youtube", async (req, res) => {
 
 // Batalha online da Cobrinha de Bala (vários colegas na mesma mesa, em tempo real)
 app.use("/api/cobrinha", require("./arena-cobrinha"));
+// Paredão Doce online (dois celulares em tempo real)
+app.use("/api/pong", require("./arena-pong"));
 
 // =========================================================
 // VOZ NEURAL (ElevenLabs) — narração épica/aveludada
