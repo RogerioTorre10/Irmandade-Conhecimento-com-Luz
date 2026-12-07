@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Come-Come da Turma • Doce Confusão</title>
+<meta name="description" content="Come-Come da Turma: seja o fujão que liberta os amigos presos no labirinto ou o caçador que tenta pegar todo mundo. Contra o computador, no mesmo celular ou online. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:460px}
+  .hud{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:center;align-items:center;font-weight:800;font-size:15px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:6px 10px;margin:0 auto 8px}
+  .hud b{color:var(--rosa-dk)}
+  .hud .f{color:#2e7d32}.hud .c{color:#c62828}
+  #poder{flex-basis:100%;text-align:center;font-size:14px;min-height:1.2em}
+  .palco{position:relative;width:fit-content;max-width:100%;margin:0 auto;border:4px solid var(--choco);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(92,51,23,.3);touch-action:none;user-select:none;-webkit-user-select:none;background:#3b1f0d}
+  canvas{display:block;width:100%;height:auto;max-height:calc(100vh - 290px);object-fit:contain;margin:0 auto}
+  .pads{display:flex;justify-content:center;gap:24px;margin-top:8px}
+  .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,44px);gap:5px}
+  .pad button{border:0;border-radius:12px;background:var(--choco);color:#fff;font-size:20px;box-shadow:0 4px 0 #2a1408;touch-action:none}
+  .pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #2a1408}
+  .pad .cima{grid-column:2}.pad .esq{grid-column:1;grid-row:2}.pad .baixo{grid-column:2;grid-row:2}.pad .dir{grid-column:3;grid-row:2}
+  .pad.f button{background:#2e7d32;box-shadow:0 4px 0 #1b5e20}.pad.c button{background:#c62828;box-shadow:0 4px 0 #8e0000}
+  .dicas{font-size:13px;text-align:center;margin:8px 0 0;opacity:.85}
+  .jd-caixa{max-height:92vh;overflow:auto}
+  .papeis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+  .papeis button{border:3px solid #e8d5bd;border-radius:16px;background:#fff;padding:10px 6px;font:inherit;font-weight:800;cursor:pointer;line-height:1.25}
+  .papeis button small{display:block;font-weight:600;font-size:12px;opacity:.8}
+  .papeis button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa);background:#ffe3ef}
+  .escolha{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 10px}
+  .escolha button{aspect-ratio:1;border-radius:50%;border:3px solid #e8d5bd;background-size:260%;background-position:50% 17%;cursor:pointer;padding:0}
+  .escolha button[aria-pressed="true"]{border-color:var(--rosa);box-shadow:0 0 0 3px var(--rosa)}
+  .dif{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .dif .jd-btn[aria-pressed="true"]{background:var(--rosa);color:#fff;box-shadow:0 4px 0 var(--rosa-dk);border:0}
+  .modos-jogo{display:grid;gap:8px;margin:10px 0}
+  .msg{font-weight:800;min-height:1.3em;color:#c62828}
+  .regras{text-align:left;font-size:14px;margin:6px 0;padding-left:18px}
+  .codigo{font-size:30px;letter-spacing:6px;font-weight:900;color:var(--rosa-dk)}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Come-Come da Turma<small>Fuja, liberte, cace!</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud">
+    <span>🔓 <b id="livres">0/5</b></span>
+    <span class="f">🏃 <b id="nf" class="f">1</b></span>
+    <span class="c">👮 <b id="nc" class="c">1</b></span>
+    <span>🍬 <b id="pontos">0</b></span>
+    <span id="poder"></span>
+  </div>
+  <div class="palco"><canvas id="tela-jogo" width="360" height="456" aria-label="Labirinto da Vila Doce Confusão"></canvas></div>
+  <div class="pads" id="pads"></div>
+  <p class="dicas" id="dicas">Deslize o dedo no labirinto ou use as setas.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🍬 Come-Come da Turma</h2>
+    <div id="tela-p">
+      <p>Os amigos da turma estão <b>presos em gaiolas</b> pelo labirinto!</p>
+      <ul class="regras">
+        <li>🏃 <b>Fujão:</b> solte todos os presos. Cada amigo solto vira seu <b>aliado</b> e ajuda a soltar os outros.</li>
+        <li>👮 <b>Caçador:</b> pegue o fujão! Cada aliado que você pegar passa a <b>correr atrás junto com você</b>.</li>
+        <li>⭐ <b>Superdoce:</b> só dá poder para quem está em <b>desvantagem</b> (time menor). O fujão fica invencível e manda os caçadores de volta para a casinha. O caçador fica mais rápido e os fujões mais lentos.</li>
+        <li>🏁 Acaba quando o fujão é pego ou quando todos os presos são libertados.</li>
+      </ul>
+      <p style="margin:6px 0 0"><b>Você quer ser…</b></p>
+      <div class="papeis" id="papeis">
+        <button type="button" data-p="F" aria-pressed="true">🏃 Fujão<small>foge e liberta os amigos</small></button>
+        <button type="button" data-p="C" aria-pressed="false">👮 Caçador<small>corre atrás de todo mundo</small></button>
+      </div>
+      <p style="margin:6px 0 0"><b>Seu personagem</b></p>
+      <div class="escolha" id="escolha"></div>
+      <div class="modos-jogo" id="modos-jogo">
+        <div class="dif" id="dif">
+          <button type="button" class="jd-btn claro" data-n="facil" aria-pressed="false">😊 Fácil</button>
+          <button type="button" class="jd-btn claro" data-n="medio" aria-pressed="true">😎 Médio</button>
+          <button type="button" class="jd-btn claro" data-n="dificil" aria-pressed="false">🔥 Difícil</button>
+        </div>
+        <button type="button" class="jd-btn" data-m="cpu">🤖 Contra o computador</button>
+        <button type="button" class="jd-btn choco" data-m="online">📲 Desafiar um colega online</button>
+        <button type="button" class="jd-btn claro" data-m="local">👫 Dois no mesmo celular</button>
+      </div>
+      <p class="msg" id="msg-tela"></p>
+    </div>
+    <div class="jd-acoes" id="tela-acoes"></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Ideia do Rogério!</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const cv = $('tela-jogo'), cx = cv.getContext('2d');
+  // ---------- labirinto (15 × 19) ----------
+  // # parede · . docinho · o superdoce · C gaiola com um amigo preso · H casinha dos caçadores · P saída do fujão
+  const MAPA = [
+    '###############',
+    '#C.....#.....C#',
+    '#.##.#...#.##.#',
+    '#o##.#.#.#.##o#',
+    '#.............#',
+    '#.##.#####.##.#',
+    '#.............#',
+    '####.#   #.####',
+    '#C...# H #...C#',
+    '####.#####.####',
+    '#.............#',
+    '#.##.#.#.#.##.#',
+    '#o.#...#...#.o#',
+    '##.#.#####.#.##',
+    '#....#...#....#',
+    '#.####.#.####.#',
+    '#......P......#',
+    '#.###..C..###.#',
+    '###############',
+  ];
+  const COLS = 15, LINS = 19, T = 24, W = COLS * T, H = LINS * T;
+  const parede = (c, l) => c < 0 || l < 0 || c >= COLS || l >= LINS || MAPA[l][c] === '#';
+  const DIRS = { c: [0, -1], b: [0, 1], e: [-1, 0], d: [1, 0] }, OPOSTO = { c: 'b', b: 'c', e: 'd', d: 'e' };
+  let INICIO_F, INICIO_C; const GAIOLAS = [], SUPER = [];
+  MAPA.forEach((lin, l) => [...lin].forEach((ch, c) => { if (ch === 'P') INICIO_F = [c, l]; if (ch === 'H') INICIO_C = [c, l]; if (ch === 'C') GAIOLAS.push([c, l]); if (ch === 'o') SUPER.push([c, l]); }));
+
+  const IDS = JD.TURMA.map(([id]) => id), nomesT = Object.fromEntries(JD.TURMA);
+  const imgs = {}; IDS.forEach((id) => { const i = new Image(); i.src = JD.img(id); imgs[id] = i; });
+  const COR = { F: '#43a047', C: '#e53935' };
+  const VEL = { F: 4.4, C: 4.2, aliado: 4.0, ajudante: 3.6 };
+  const DIF = { facil: { vel: 0.82, erro: 0.3, medo: 2 }, medio: { vel: 0.95, erro: 0.1, medo: 3 }, dificil: { vel: 1.06, erro: 0, medo: 4 } };
+
+  let papel = 'F', meu = JD.ler('come:personagem', 'brigadeirao'), nivel = 'medio';
+  let modo = null, jogando = false, acabou = false;
+  let ents = [], gaiolas = [], docinhos, superOk = [], superVolta = [], poder = null, pontos = 0, contagem = 0, proxId = 2;
+  let tp = { n: 0 }, meuTp = 0;     // online: quando o dono manda o convidado de volta para a casinha
+
+  // ---------- caminhos ----------
+  function distancias(alvos) {
+    const d = new Array(COLS * LINS).fill(1e9), fila = [];
+    alvos.forEach(([c, l]) => { d[l * COLS + c] = 0; fila.push([c, l]); });
+    for (let i = 0; i < fila.length; i++) {
+      const [c, l] = fila[i], v = d[l * COLS + c];
+      for (const k in DIRS) { const [dc, dl] = DIRS[k], nc = c + dc, nl = l + dl; if (!parede(nc, nl) && d[nl * COLS + nc] > v + 1) { d[nl * COLS + nc] = v + 1; fila.push([nc, nl]); } }
+    }
+    return d;
+  }
+  const casa = (e) => [Math.round(e.x), Math.round(e.y)];
+  const abertas = (c, l) => Object.keys(DIRS).filter((k) => !parede(c + DIRS[k][0], l + DIRS[k][1]));
+  const perto = (a, b, r) => Math.hypot(a.x - b.x, a.y - b.y) < r;
+  const time = (t) => ents.filter((e) => e.time === t);
+
+  // ---------- entidades ----------
+  function nova(o) { return Object.assign({ x: 0, y: 0, dir: null, quer: null, time: 'F', pers: 'brigadeirao', tonto: 0, principal: false, id: proxId++ }, o); }
+  function comecar(m) {
+    modo = m; acabou = false; jogando = true; pontos = 0; poder = null; proxId = 2; tp = { n: 0 };
+    const outros = IDS.filter((x) => x !== meu).sort(() => Math.random() - 0.5);
+    const persF = papel === 'F' || m === 'local' ? meu : outros.pop(), persC = papel === 'C' && m !== 'local' ? meu : outros.pop();
+    if (m === 'local' && persC === meu) outros.pop();
+    ents = [nova({ id: 0, x: INICIO_F[0], y: INICIO_F[1], time: 'F', pers: persF, principal: true, dir: 'e' }), nova({ id: 1, x: INICIO_C[0], y: INICIO_C[1], time: 'C', pers: persC, principal: true, tonto: 2 })];
+    if (m === 'online') { ents[0].pers = sala.persF; ents[1].pers = sala.persC; }
+    const presos = IDS.filter((x) => x !== ents[0].pers && x !== ents[1].pers).sort(() => Math.random() - 0.5);
+    gaiolas = GAIOLAS.map(([c, l], i) => ({ c, l, pers: presos[i], livre: false }));
+    docinhos = MAPA.map((lin) => [...lin].map((ch) => ch === '.'));
+    superOk = SUPER.map(() => true); superVolta = SUPER.map(() => 0);
+    contagem = 3; $('tela').classList.remove('ativa'); hud(); JD.gravar('come:personagem', meu);
+    montaPads();
+  }
+  // quem eu controlo: no computador e online, um só; no mesmo celular, os dois principais
+  const controlo = (e) => e.principal && (modo === 'local' || (modo === 'cpu' && e.time === papel) || (modo === 'online' && e.time === sala.meuPapel));
+  const simuloEu = () => modo !== 'online' || sala.lado === 0;
+
+  function velocidade(e) {
+    let v = e.principal ? VEL[e.time] : e.time === 'F' ? VEL.aliado : VEL.ajudante;
+    if (!controlo(e) && e.principal && modo === 'cpu') v *= DIF[nivel].vel;
+    if (poder && poder.time === 'C') v *= e.time === 'C' ? 1.3 : 0.75;
+    if (poder && poder.time === 'F' && e.time === 'C') v *= 0.85;
+    return v;
+  }
+  // anda pelos corredores: só vira no meio da casinha
+  function anda(e, dt) {
+    if (e.tonto > 0) { e.tonto -= dt; return; }
+    let resta = velocidade(e) * dt, voltas = 0;
+    while (resta > 0 && voltas++ < 4) {
+      const [c, l] = casa(e);
+      if (Math.abs(e.x - c) < 1e-6 && Math.abs(e.y - l) < 1e-6) {
+        e.x = c; e.y = l;
+        const ops = abertas(c, l);
+        if (!controlo(e)) e.quer = pensa(e, ops);
+        if (e.quer && ops.includes(e.quer)) e.dir = e.quer;
+        else if (!e.dir || !ops.includes(e.dir)) { e.dir = null; return; }
+      } else if (e.quer === OPOSTO[e.dir]) e.dir = e.quer;   // dar meia-volta pode a qualquer hora
+      if (!e.dir) return;
+      const [dc, dl] = DIRS[e.dir];
+      // distância até o próximo centro de casinha nessa direção
+      const alvoC = dc > 0 ? Math.floor(e.x + 1e-6) + 1 : dc < 0 ? Math.ceil(e.x - 1e-6) - 1 : e.x;
+      const alvoL = dl > 0 ? Math.floor(e.y + 1e-6) + 1 : dl < 0 ? Math.ceil(e.y - 1e-6) - 1 : e.y;
+      const falta = Math.abs(alvoC - e.x) + Math.abs(alvoL - e.y);
+      if (resta < falta) { e.x += dc * resta; e.y += dl * resta; resta = 0; }
+      else { e.x = alvoC; e.y = alvoL; resta -= falta; }
+    }
+  }
+
+  // ---------- cabeça do computador ----------
+  function escolhe(ops, e, nota) {
+    let melhor = null, mv = Infinity;
+    const [c, l] = casa(e);
+    for (const k of ops) {
+      if (k === OPOSTO[e.dir] && ops.length > 1) continue;
+      const v = nota(c + DIRS[k][0], l + DIRS[k][1]) + Math.random() * 0.01;
+      if (v < mv) { mv = v; melhor = k; }
+    }
+    return melhor || ops[0];
+  }
+  function pensa(e, ops) {
+    const d = DIF[nivel], err = e.principal && modo === 'cpu' ? d.erro : 0.12;
+    if (Math.random() < err) return ops[Math.floor(Math.random() * ops.length)];
+    const F = time('F'), C = time('C');
+    const fortes = poder && poder.time === 'F', rapidos = poder && poder.time === 'C';
+    if (e.time === 'F') {
+      // foge dos caçadores e vai para a gaiola mais perto (ou para o superdoce, se estiver em desvantagem)
+      const presas = gaiolas.filter((g) => !g.livre).map((g) => [g.c, g.l]);
+      let alvos = presas;
+      if (F.length < C.length) { const sup = SUPER.filter((_, i) => superOk[i]); const dc = distancias(C.filter((x) => x.tonto <= 0).map(casa)); if (sup.length && dc[casa(e)[1] * COLS + casa(e)[0]] < 6) alvos = sup; }
+      if (fortes) alvos = C.filter((x) => x.tonto <= 0).map(casa).concat(presas);
+      const dist = distancias(alvos.length ? alvos : [INICIO_F]);
+      const medo = e.principal ? d.medo : 3;
+      return escolhe(ops, e, (c, l) => {
+        let v = dist[l * COLS + c];
+        if (!fortes) for (const h of C) { if (h.tonto > 0) continue; const q = Math.abs(h.x - c) + Math.abs(h.y - l); if (q < medo) v += (medo - q) * 8; }
+        return v;
+      });
+    }
+    // caçador: corre atrás do fujão principal (ajudantes vão no mais perto); com o fujão forte, foge
+    if (fortes) { const dist = distancias(F.map(casa)); return escolhe(ops, e, (c, l) => -dist[l * COLS + c]); }
+    let alvo;
+    if (e.principal) {
+      const f = ents[0];
+      if (C.length < F.length && !rapidos) { const sup = SUPER.filter((_, i) => superOk[i]); if (sup.length && Math.random() < 0.5) { const ds = distancias(sup); if (ds[casa(e)[1] * COLS + casa(e)[0]] < 5) return escolhe(ops, e, (c, l) => ds[l * COLS + c]); } }
+      let [tc, tl] = casa(f);
+      if (nivel === 'dificil' && f.dir) { for (let i = 0; i < 2; i++) { const nc = tc + DIRS[f.dir][0], nl = tl + DIRS[f.dir][1]; if (parede(nc, nl)) break; tc = nc; tl = nl; } }
+      alvo = [[tc, tl]];
+    } else {
+      // metade dos ajudantes cerca o fujão; a outra metade vai atrás de quem estiver mais perto
+      alvo = e.id % 2 ? [casa(ents[0])] : F.map(casa);
+    }
+    const dist = distancias(alvo);
+    return escolhe(ops, e, (c, l) => dist[l * COLS + c]);
+  }
+
+  // ---------- regras ----------
+  function passo(dt) {
+    if (contagem > 0) { contagem -= dt; return; }
+    ents.forEach((e) => {
+      // o personagem do colega quem mexe é o celular dele; aqui só passa o tempo de tontura
+      if (modo === 'online' && e.principal && e.time === sala.outroPapel) { if (e.tonto > 0) e.tonto -= dt; }
+      else anda(e, dt);
+    });
+    if (poder && (poder.t -= dt) <= 0) poder = null;
+    superVolta.forEach((t, i) => { if (!superOk[i] && (superVolta[i] -= dt) <= 0) superOk[i] = true; });
+    const F = time('F'), C = time('C');
+    // docinhos e gaiolas
+    for (const f of F) {
+      const [c, l] = casa(f);
+      if (docinhos[l][c] && perto(f, { x: c, y: l }, 0.35)) { docinhos[l][c] = false; pontos += 10; if (f.principal) JD.som('come'); }
+      for (const g of gaiolas) if (!g.livre && perto(f, { x: g.c, y: g.l }, 0.5)) {
+        g.livre = true; pontos += 200; JD.som('vitoria'); flash(g.c, g.l, '🔓 ' + nomesT[g.pers] + ' livre!', COR.F);
+        ents.push(nova({ x: g.c, y: g.l, time: 'F', pers: g.pers, tonto: 0.6 }));
+      }
+    }
+    if (!docinhos.some((lin) => lin.some(Boolean))) docinhos = MAPA.map((lin) => [...lin].map((ch) => ch === '.'));
+    // superdoce: só para quem está em desvantagem
+    const nF = time('F').length, nC = time('C').length, fraco = nF < nC ? 'F' : nC < nF ? 'C' : null;
+    if (fraco) SUPER.forEach(([c, l], i) => {
+      if (!superOk[i]) return;
+      const quem = time(fraco).find((e) => e.tonto <= 0 && perto(e, { x: c, y: l }, 0.45));
+      if (quem) { superOk[i] = false; superVolta[i] = 20; poder = { time: fraco, t: fraco === 'F' ? 6 : 5, total: fraco === 'F' ? 6 : 5 }; JD.som('vitoria'); flash(c, l, fraco === 'F' ? '⭐ Fujões invencíveis!' : '⭐ Caçadores turbinados!', COR[fraco]); }
+    });
+    // pegou!
+    for (const h of time('C')) {
+      if (h.tonto > 0) continue;
+      for (const f of time('F')) {
+        if (f.tonto > 0 || !perto(h, f, 0.62)) continue;
+        if (poder && poder.time === 'F') {
+          // fujão invencível: o caçador volta para a casinha
+          h.x = INICIO_C[0]; h.y = INICIO_C[1]; h.dir = null; h.tonto = 3; pontos += 100; JD.som('erro');
+          if (modo === 'online' && h.principal && h.time === sala.outroPapel) tp = { n: tp.n + 1, x: h.x, y: h.y, tonto: 3 };
+          flash(f.x, f.y, '💥 De volta pra casinha!', COR.F); break;
+        }
+        if (f.principal) { pegou(f, h); return; }
+        // aliado pego vira ajudante do caçador
+        f.time = 'C'; f.tonto = 1.5; f.dir = null; JD.som('erro'); flash(f.x, f.y, '😱 ' + nomesT[f.pers] + ' agora é caçador!', COR.C);
+      }
+    }
+    if (gaiolas.every((g) => g.livre)) return terminar('F');
+    hud();
+  }
+  function pegou(f, h) { flash(f.x, f.y, '🚨 PEGO!', COR.C); terminar('C'); }
+  function terminar(venceu) {
+    if (acabou) return; acabou = true; jogando = false; hud();
+    if (modo === 'online' && sala.lado === 0) { sala.fim = venceu; mandaRetrato(); }
+    setTimeout(() => fimTela(venceu), 1200);
+  }
+  function fimTela(venceu) {
+    const euVenci = modo === 'local' ? true : venceu === (modo === 'online' ? sala.meuPapel : papel);
+    let t;
+    if (modo === 'local') t = venceu === 'F' ? '🏆 O fujão venceu!' : '🏆 O caçador venceu!';
+    else t = euVenci ? '🏆 Você venceu!' : venceu === 'F' ? '😅 O fujão escapou!' : '🚨 Você foi pego!';
+    JD.som(euVenci ? 'vitoria' : 'derrota'); if (euVenci) JD.confete();
+    $('tela-t').textContent = t;
+    const livres = gaiolas.filter((g) => g.livre).length;
+    $('tela-p').innerHTML = `<p>${venceu === 'F' ? 'Todos os presos foram libertados!' : 'O fujão foi pego.'} Libertados: <b>${livres}/5</b> · 🍬 <b>${pontos}</b> pontos.</p>`;
+    if (euVenci && window.RedesIrmandade) { const d = document.createElement('div'); d.className = 'rd-fim'; d.innerHTML = '<p class="rd-tit">💛 Curtiu? Siga a Irmandade para ver as novidades e os jogos novos!</p>'; d.appendChild(window.RedesIrmandade.botoes(true)); $('tela-p').appendChild(d); }
+    const ac = $('tela-acoes'); ac.innerHTML = '';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'jd-btn';
+    if (modo === 'online') { b.textContent = '🏠 Voltar ao início'; b.onclick = () => (location.href = location.pathname); }
+    else { b.textContent = '🔄 Jogar de novo'; b.onclick = () => { ac.innerHTML = ''; comecar(modo); }; }
+    const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'jd-btn choco'; b2.textContent = '🔁 Trocar de lado';
+    b2.onclick = () => { papel = papel === 'F' ? 'C' : 'F'; ac.innerHTML = ''; comecar(modo); };
+    ac.appendChild(b); if (modo === 'cpu') ac.appendChild(b2);
+    $('tela').classList.add('ativa');
+  }
+  function hud() {
+    $('livres').textContent = gaiolas.filter((g) => g.livre).length + '/5';
+    $('nf').textContent = time('F').length; $('nc').textContent = time('C').length; $('pontos').textContent = pontos;
+    $('poder').textContent = poder ? (poder.time === 'F' ? `⭐ Fujões invencíveis: ${Math.ceil(poder.t)}s` : `⭐ Caçadores turbinados: ${Math.ceil(poder.t)}s`) : '';
+  }
+
+  // ---------- desenho ----------
+  let avisos = [];
+  function flash(c, l, txt, cor) { avisos.push({ x: c * T + T / 2, y: l * T + T / 2, txt, cor, k: 0 }); }
+  function rosto(id, x, y, r) {
+    const im = imgs[id]; cx.save(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.clip(); cx.fillStyle = '#fff'; cx.fill();
+    if (im && im.complete && im.naturalWidth) { const s = im.naturalWidth / 2.6, sy = (im.naturalHeight - s) * 0.17; cx.drawImage(im, (im.naturalWidth - s) / 2, sy, s, s, x - r, y - r, r * 2, r * 2); }
+    cx.restore();
+  }
+  let fundo = null;
+  function desenhaFundo() {
+    fundo = document.createElement('canvas'); fundo.width = W; fundo.height = H; const g = fundo.getContext('2d');
+    g.fillStyle = '#2a1408'; g.fillRect(0, 0, W, H);
+    for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) {
+      if (MAPA[l][c] !== '#') continue;
+      const x = c * T, y = l * T;
+      g.fillStyle = '#8d5a3b'; g.beginPath(); g.roundRect ? g.roundRect(x + 1, y + 1, T - 2, T - 2, 6) : g.rect(x + 1, y + 1, T - 2, T - 2); g.fill();
+      g.fillStyle = '#a86f48'; g.fillRect(x + 4, y + 3, T - 8, 4);
+      g.fillStyle = '#ff8fb8'; if (!parede(c, l - 1)) g.fillRect(x + 2, y + 1, T - 4, 3);   // cobertura de glacê
+    }
+    // casinha dos caçadores
+    g.strokeStyle = '#e53935'; g.lineWidth = 2; g.setLineDash([4, 3]); g.strokeRect(6 * T + 2, 7 * T + 2, 3 * T - 4, 2 * T - 4); g.setLineDash([]);
+  }
+  function desenhar(t) {
+    const dt = Math.min(0.05, (t - (desenhar.u || t)) / 1000); desenhar.u = t;
+    if (jogando && simuloEu()) passo(dt);
+    if (jogando && modo === 'online' && !simuloEu()) passoConvidado(dt);
+    if (!fundo) desenhaFundo();
+    cx.drawImage(fundo, 0, 0);
+    if (docinhos) for (let l = 0; l < LINS; l++) for (let c = 0; c < COLS; c++) if (docinhos[l][c]) { cx.fillStyle = ['#ff4f9a', '#ffd54f', '#4fd1c5', '#fff'][(c + l) % 4]; cx.fillRect(c * T + T / 2 - 2.5, l * T + T / 2 - 1.5, 5, 3); }
+    // superdoce: brilha na cor de quem pode pegar
+    const nF = time('F').length, nC = time('C').length, fraco = nF < nC ? 'F' : nC < nF ? 'C' : null;
+    SUPER.forEach(([c, l], i) => {
+      if (!superOk[i]) return;
+      const x = c * T + T / 2, y = l * T + T / 2, p = 1 + 0.15 * Math.sin(t / 150);
+      cx.fillStyle = fraco ? COR[fraco] : '#9e9e9e'; cx.globalAlpha = fraco ? 0.35 : 0.2; cx.beginPath(); cx.arc(x, y, 10 * p, 0, 7); cx.fill(); cx.globalAlpha = 1;
+      cx.font = `${16 * p}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(fraco ? '⭐' : '🍬', x, y + 1); cx.textBaseline = 'alphabetic';
+    });
+    // gaiolas
+    gaiolas.forEach((g) => {
+      const x = g.c * T + T / 2, y = g.l * T + T / 2;
+      if (g.livre) { cx.strokeStyle = 'rgba(255,255,255,.25)'; cx.lineWidth = 1; cx.strokeRect(x - 10, y - 10, 20, 20); return; }
+      rosto(g.pers, x, y, 10);
+      cx.strokeStyle = 'rgba(255,213,79,.9)'; cx.lineWidth = 1.6; for (let k = -6; k <= 6; k += 6) { cx.beginPath(); cx.moveTo(x + k, y - 11); cx.lineTo(x + k, y + 11); cx.stroke(); }
+      cx.lineWidth = 2.2; cx.strokeRect(x - 11, y - 11, 22, 22);
+      cx.font = '10px sans-serif'; cx.textAlign = 'center'; cx.fillText('🔒', x + 9, y - 8);
+    });
+    // turma
+    const ordem = ents.slice().sort((a, b) => (a.principal ? 1 : 0) - (b.principal ? 1 : 0));
+    for (const e of ordem) {
+      const x = e.x * T + T / 2, y = e.y * T + T / 2, r = e.principal ? 11 : 9;
+      if (e.tonto > 0 && Math.floor(t / 120) % 2) cx.globalAlpha = 0.45;
+      const brilho = poder && poder.time === e.time;
+      cx.fillStyle = brilho ? `hsl(${(t / 3) % 360},90%,60%)` : COR[e.time];
+      cx.beginPath(); cx.arc(x, y, r + (brilho ? 4 : 3), 0, 7); cx.fill();
+      rosto(e.pers, x, y, r);
+      if (e.principal) { cx.font = '11px sans-serif'; cx.textAlign = 'center'; cx.fillText(e.time === 'F' ? '🏃' : '👮', x + r, y - r + 2); }
+      cx.globalAlpha = 1;
+    }
+    if (jogando && contagem > 0) { cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(0, 0, W, H); cx.fillStyle = '#ffd54f'; cx.font = '900 64px sans-serif'; cx.textAlign = 'center'; cx.fillText(Math.ceil(contagem), W / 2, H / 2 + 20); cx.font = '800 18px sans-serif'; cx.fillStyle = '#fff'; cx.fillText(minhaDica(), W / 2, H / 2 + 60); }
+    avisos = avisos.filter((a) => (a.k += dt * 0.7) < 1);
+    avisos.forEach((a) => { cx.globalAlpha = 1 - a.k; cx.font = '900 15px sans-serif'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#2a1408'; const y = Math.max(20, a.y - 14 - a.k * 26), x = Math.max(90, Math.min(W - 90, a.x)); cx.strokeText(a.txt, x, y); cx.fillStyle = '#fff'; cx.fillText(a.txt, x, y); cx.globalAlpha = 1; });
+    if (jogando && modo === 'online' && !sala.conectado) { cx.fillStyle = 'rgba(0,0,0,.6)'; cx.fillRect(0, H / 2 - 30, W, 60); cx.fillStyle = '#fff'; cx.font = '800 16px sans-serif'; cx.textAlign = 'center'; cx.fillText('Esperando o colega entrar… sala ' + sala.codigo, W / 2, H / 2 + 6); }
+    requestAnimationFrame(desenhar);
+  }
+  function minhaDica() {
+    if (modo === 'local') return 'Verde foge · Vermelho caça';
+    const p = modo === 'online' ? sala.meuPapel : papel;
+    return p === 'F' ? 'Você é o fujão: solte os amigos!' : 'Você é o caçador: pegue o fujão!';
+  }
+
+  // ---------- controles ----------
+  const teclas = { ArrowUp: ['seta', 'c'], ArrowDown: ['seta', 'b'], ArrowLeft: ['seta', 'e'], ArrowRight: ['seta', 'd'], w: ['wasd', 'c'], s: ['wasd', 'b'], a: ['wasd', 'e'], d: ['wasd', 'd'], W: ['wasd', 'c'], S: ['wasd', 'b'], A: ['wasd', 'e'], D: ['wasd', 'd'] };
+  function quem(grupo) {
+    // no mesmo celular: o fujão usa WASD / lado esquerdo e o caçador as setas / lado direito
+    if (modo === 'local') return ents[grupo === 'wasd' || grupo === 'esq' ? 0 : 1];
+    return ents.find((e) => controlo(e));
+  }
+  function manda(grupo, d) { if (!jogando) return; const e = quem(grupo); if (e) e.quer = d; }
+  addEventListener('keydown', (ev) => { const k = teclas[ev.key]; if (!k || !jogando) return; ev.preventDefault(); manda(k[0], k[1]); });
+  let toque = {};
+  cv.addEventListener('pointerdown', (e) => { toque[e.pointerId] = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointermove', (e) => {
+    const t0 = toque[e.pointerId]; if (!t0) return;
+    const dx = e.clientX - t0.x, dy = e.clientY - t0.y; if (Math.hypot(dx, dy) < 18) return;
+    const r = cv.getBoundingClientRect(), lado = t0.x - r.left < r.width / 2 ? 'esq' : 'dir';
+    manda(lado, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'd' : 'e') : dy > 0 ? 'b' : 'c'); toque[e.pointerId] = { x: e.clientX, y: e.clientY };
+  });
+  ['pointerup', 'pointercancel'].forEach((n) => cv.addEventListener(n, (e) => delete toque[e.pointerId]));
+  function montaPads() {
+    const p = $('pads'); p.innerHTML = '';
+    const grupos = modo === 'local' ? [['esq', 'f'], ['dir', 'c']] : [['dir', (modo === 'online' ? sala.meuPapel : papel) === 'F' ? 'f' : 'c']];
+    grupos.forEach(([g, cor]) => {
+      const d = document.createElement('div'); d.className = 'pad ' + cor;
+      [['cima', 'c', '▲'], ['esq', 'e', '◀'], ['baixo', 'b', '▼'], ['dir', 'd', '▶']].forEach(([cl, k, s]) => { const b = document.createElement('button'); b.type = 'button'; b.className = cl; b.textContent = s; b.setAttribute('aria-label', cl); b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); manda(g, k); }); d.appendChild(b); });
+      p.appendChild(d);
+    });
+    $('dicas').textContent = modo === 'local' ? 'Fujão (verde): botões da esquerda, lado esquerdo da tela ou W A S D. Caçador (vermelho): botões da direita, lado direito da tela ou setas.' : 'Deslize o dedo no labirinto ou use os botões / setas.';
+  }
+
+  // ---------- online ----------
+  const API = '/api/come'; let sala = null, ultimoRetrato = null;
+  function post(u, c) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c || {}) }).then((r) => r.json().then((j) => { if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), { status: r.status }); return j; })); }
+  const q1 = (v) => Math.round(v * 100) / 100;
+  function retrato() {
+    return {
+      e: ents.map((e) => [e.id, e.time, q1(e.x), q1(e.y), e.dir || '', IDS.indexOf(e.pers), q1(Math.max(0, e.tonto)), e.principal ? 1 : 0]),
+      g: gaiolas.map((g) => [g.c, g.l, IDS.indexOf(g.pers), g.livre ? 1 : 0]),
+      d: docinhos.map((lin) => lin.map((v) => (v ? 1 : 0)).join('')).join(''),
+      s: superOk.map((v) => (v ? 1 : 0)).join(''), p: poder ? [poder.time, q1(poder.t)] : null,
+      pt: pontos, cd: q1(Math.max(0, contagem)), tp, fim: sala.fim || null,
+    };
+  }
+  function mandaRetrato() { return post(API + '/' + sala.codigo + '/vez', { token: sala.token, est: retrato() }).catch(() => {}); }
+  async function rede() {
+    if (!sala) return;
+    try {
+      let r;
+      if (sala.lado === 0) {
+        r = await post(API + '/' + sala.codigo + '/vez', { token: sala.token, est: jogando || acabou ? retrato() : null });
+        const o = r.est, e = ents[1 - (sala.meuPapel === 'F' ? 0 : 1)] && ents.find((x) => x.principal && x.time === sala.outroPapel);
+        if (o && e && (o.tpn || 0) >= tp.n && Number.isFinite(o.x)) { e.x = o.x; e.y = o.y; e.dir = o.dir || null; }
+      } else {
+        const eu = ents.find((x) => x.principal && x.time === sala.meuPapel);
+        r = await post(API + '/' + sala.codigo + '/vez', { token: sala.token, est: eu ? { x: q1(eu.x), y: q1(eu.y), dir: eu.dir || '', tpn: meuTp } : null });
+        if (r.est) aplicaRetrato(r.est);
+      }
+      if (r.extra) { if (IDS.includes(r.extra[0])) sala.ids[0] = r.extra[0]; if (IDS.includes(r.extra[1])) sala.ids[1] = r.extra[1]; }
+      const ambos = r.online[0] && r.online[1];
+      if (ambos && !sala.conectado) {
+        sala.conectado = true; JD.som('vitoria');
+        if (sala.lado === 0) { sala.persF = sala.meuPapel === 'F' ? sala.ids[0] : sala.ids[1]; sala.persC = sala.meuPapel === 'C' ? sala.ids[0] : sala.ids[1]; comecar('online'); }
+      }
+    } catch (e) { if (e.status === 404) { sala = null; $('tela-t').textContent = 'Sala encerrada'; $('tela-p').innerHTML = '<p>Esse desafio não existe mais.</p>'; $('tela').classList.add('ativa'); return; } }
+    if (!acabou || sala.lado === 0) setTimeout(rede, 70);
+  }
+  // convidado: desenha o que o dono manda e mexe só o próprio personagem
+  function aplicaRetrato(r) {
+    if (!r || !r.e) return;
+    if (!jogando && !acabou) { modo = 'online'; jogando = true; $('tela').classList.remove('ativa'); montaPads(); }
+    const vistos = new Set();
+    r.e.forEach(([id, tm, x, y, dir, pi, tonto, pr]) => {
+      vistos.add(id);
+      let e = ents.find((q) => q.id === id);
+      if (!e) { e = nova({ id, x, y }); ents.push(e); e.alvoX = x; e.alvoY = y; }
+      e.time = tm; e.pers = IDS[pi] || e.pers; e.principal = !!pr; e.tonto = tonto;
+      if (controlo(e)) return;
+      e.alvoX = x; e.alvoY = y; e.dir = dir || null;
+      if (Math.hypot(e.x - x, e.y - y) > 2) { e.x = x; e.y = y; }
+    });
+    ents = ents.filter((e) => vistos.has(e.id));
+    gaiolas = r.g.map(([c, l, pi, lv]) => ({ c, l, pers: IDS[pi], livre: !!lv }));
+    docinhos = MAPA.map((lin, l) => [...lin].map((_, c) => r.d[l * COLS + c] === '1'));
+    superOk = [...r.s].map((v) => v === '1'); poder = r.p ? { time: r.p[0], t: r.p[1] } : null; pontos = r.pt; contagem = r.cd;
+    if (r.tp && r.tp.n > meuTp) { meuTp = r.tp.n; const eu = ents.find((x) => controlo(x)); if (eu) { eu.x = r.tp.x; eu.y = r.tp.y; eu.dir = null; eu.tonto = r.tp.tonto || 0; } }
+    hud();
+    if (r.fim && !acabou) { acabou = true; jogando = false; setTimeout(() => fimTela(r.fim), 1200); }
+  }
+  function passoConvidado(dt) {
+    if (contagem > 0) return;
+    for (const e of ents) {
+      if (controlo(e)) anda(e, dt);
+      else if (e.alvoX != null) { const k = Math.min(1, dt * 12); e.x += (e.alvoX - e.x) * k; e.y += (e.alvoY - e.y) * k; }
+    }
+    if (poder) poder.t = Math.max(0, poder.t - dt);
+  }
+  function criarSala() {
+    $('msg-tela').textContent = 'Criando a sala…';
+    post(API, { id: meu, papel }).then((i) => {
+      sala = { ...i, meuPapel: papel, outroPapel: papel === 'F' ? 'C' : 'F', ids: [meu, ''], conectado: false };
+      history.replaceState(null, '', '?sala=' + i.codigo);
+      const link = location.origin + location.pathname + '?sala=' + i.codigo;
+      $('tela-t').textContent = '📲 Desafio criado!';
+      $('tela-p').innerHTML = `<p>Sala <span class="codigo">${i.codigo}</span></p><p>Você é o <b>${papel === 'F' ? '🏃 fujão' : '👮 caçador'}</b>. Mande o link para o colega: a partida começa sozinha quando ele entrar.</p><p style="font-size:13px;word-break:break-all">${link}</p>`;
+      const ac = $('tela-acoes'); ac.innerHTML = '';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'jd-btn'; b.textContent = '📲 Chamar pelo WhatsApp';
+      b.onclick = () => { const txt = '🍬 Come-Come da Turma: duvido você me ' + (papel === 'F' ? 'pegar' : 'escapar') + '! Sala ' + i.codigo; if (navigator.share) navigator.share({ title: 'Come-Come da Turma', text: txt, url: link }).catch(() => {}); else window.open('https://wa.me/?text=' + encodeURIComponent(txt + '\n' + link), '_blank', 'noopener'); };
+      ac.appendChild(b);
+      rede();
+    }).catch((e) => ($('msg-tela').textContent = e.message || 'Não consegui criar a sala.'));
+  }
+  function entrar(c) {
+    $('msg-tela').textContent = 'Entrando…';
+    post(API + '/' + c + '/entrar', { id: meu }).then((i) => {
+      const meuPapel = i.papelDono === 'F' ? 'C' : 'F';
+      sala = { ...i, codigo: c, meuPapel, outroPapel: i.papelDono, ids: ['', meu], conectado: false };
+      $('tela-t').textContent = '🍬 Conectando…';
+      $('tela-p').innerHTML = `<p>Você vai ser o <b>${meuPapel === 'F' ? '🏃 fujão: solte todos os amigos presos' : '👮 caçador: pegue o fujão'}</b>!</p>`;
+      $('tela-acoes').innerHTML = '';
+      rede();
+    }).catch((e) => ($('msg-tela').textContent = e.status === 404 ? 'Esse desafio não existe mais.' : e.status === 409 ? 'Essa sala já tem dois jogadores.' : e.message || 'Não consegui entrar.'));
+  }
+
+  // ---------- tela inicial ----------
+  const esc = $('escolha');
+  IDS.forEach((id) => { const b = document.createElement('button'); b.type = 'button'; b.title = nomesT[id]; b.setAttribute('aria-label', nomesT[id]); b.style.backgroundImage = `url(${JD.img(id)})`; b.setAttribute('aria-pressed', String(id === meu)); b.onclick = () => { meu = id; esc.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); }; esc.appendChild(b); });
+  $('papeis').querySelectorAll('button').forEach((b) => (b.onclick = () => { papel = b.dataset.p; $('papeis').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); JD.som('clique'); }));
+  $('dif').querySelectorAll('button').forEach((b) => (b.onclick = () => { nivel = b.dataset.n; $('dif').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+  document.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { const m = b.dataset.m; $('msg-tela').textContent = ''; if (m === 'online') criarSala(); else comecar(m); }));
+  const codUrl = new URLSearchParams(location.search).get('sala');
+  if (codUrl) {
+    $('papeis').previousElementSibling.style.display = 'none'; $('papeis').style.display = 'none';
+    $('modos-jogo').innerHTML = `<p>Você foi desafiado na sala <span class="codigo">${codUrl.toUpperCase()}</span>! Escolha seu personagem e aceite.</p><button type="button" class="jd-btn" id="b-entrar">▶ Aceitar o desafio</button>`;
+    $('b-entrar').onclick = () => entrar(codUrl.toUpperCase());
+  }
+  gaiolas = GAIOLAS.map(([c, l], i) => ({ c, l, pers: IDS[(i * 3 + 2) % IDS.length], livre: false }));
+  docinhos = MAPA.map((lin) => [...lin].map((ch) => ch === '.')); superOk = SUPER.map(() => true);
+  requestAnimationFrame(desenhar);
+  window.__come = { get ents() { return ents; }, get gaiolas() { return gaiolas; }, get acabou() { return acabou; }, get jogando() { return jogando; }, get poder() { return poder; }, get contagem() { return contagem; }, manda, pensa, casa, abertas, get modo() { return modo; } };
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
