@@ -68,6 +68,7 @@ app.use("/api/cobrinha", require("./arena-cobrinha"));
 // Paredão Doce online (dois celulares em tempo real)
 app.use("/api/pong", require("./arena-pong"));
 app.use("/api/come", require("./arena-come"));
+app.use("/api/stop", require("./arena-stop"));
 
 // =========================================================
 // VOZ NEURAL (ElevenLabs) — narração épica/aveludada
