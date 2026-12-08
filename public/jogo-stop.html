@@ -162,7 +162,7 @@
     $('msg').textContent = 'Criando a sala…';
     post(API, { nome: pegaNome(), id: meuId }).then((i) => {
       sala = i; history.replaceState(null, '', '?sala=' + i.codigo);
-      H = { fase: 'sala', r: 0, totalR: 1, letra: '', ti: -1, temas: [], fim: 0, tabela: null, cont: {}, pts: {}, ptsR: {}, usadas: [] };
+      H = { p: '', fase: 'sala', r: 0, totalR: 1, letra: '', ti: -1, temas: [], fim: 0, tabela: null, cont: {}, pts: {}, ptsR: {}, usadas: [] };
       abreSala(); laco();
     }).catch((e) => ($('msg').textContent = e.message || 'Não consegui criar a sala.'));
   };
@@ -204,13 +204,16 @@
   function fechou() { sala = null; mostra('entrada'); $('bloco-criar').hidden = false; $('bloco-entrar').hidden = true; $('msg').textContent = '🚪 O anfitrião saiu e a sala foi fechada.'; history.replaceState(null, '', location.pathname); }
   // prazos: cada celular conta o tempo pelo próprio relógio a partir do que o anfitrião mandou
   let chaveFase = '', prazo = 0;
-  function recebe(h) { const k = h.fase + ':' + h.r + ':' + h.ti; if (k !== chaveFase) { chaveFase = k; prazo = performance.now() + h.resta * 1000; } host = h; }
+  let partidaVista = '';
+  function limpaMeu() { meu.resp = {}; meu.cont = []; meu.votos = {}; meu.just = {}; }
+  function recebe(h) {
+    if (h.p && h.p !== partidaVista) { partidaVista = h.p; limpaMeu(); } const k = h.fase + ':' + h.r + ':' + h.ti; if (k !== chaveFase) { chaveFase = k; prazo = performance.now() + h.resta * 1000; } host = h; }
 
   // ---------- o anfitrião comanda ----------
   const online = () => jogadores.map((j, i) => (j.online ? i : -1)).filter((i) => i >= 0);
   function publico() {
     const resta = Math.max(0, (H.fim - performance.now()) / 1000);
-    return { fase: H.fase, r: H.r, totalR: H.totalR, letra: H.letra, ti: H.ti, tema: H.ti >= 0 ? H.temas[H.ti] : '', temas: H.fase === 'escreve' ? [] : H.temas, resta, tabela: H.tabela, cont: H.cont, pts: H.pts, ptsR: H.ptsR, nomes: jogadores.map((j) => [j.nome, j.id]) };
+    return { p: H.p, fase: H.fase, r: H.r, totalR: H.totalR, letra: H.letra, ti: H.ti, tema: H.ti >= 0 ? H.temas[H.ti] : '', temas: H.fase === 'escreve' ? [] : H.temas, resta, tabela: H.tabela, cont: H.cont, pts: H.pts, ptsR: H.ptsR, nomes: jogadores.map((j) => [j.nome, j.id]) };
   }
   function anfitriao() {
     const agora = performance.now();
@@ -229,7 +232,7 @@
   }
   $('b-comecar').onclick = () => {
     if (online().length < 2) { $('espera-txt').hidden = false; $('espera-txt').textContent = 'Precisa de pelo menos 2 jogadores na sala.'; return; }
-    H.totalR = rodadasEscolha; H.r = 0; H.pts = {}; H.usadas = []; novaRodada(); JD.som('vitoria');
+    H.totalR = rodadasEscolha; H.r = 0; H.pts = {}; H.usadas = []; H.p = Date.now().toString(36); limpaMeu(); novaRodada(); JD.som('vitoria');
   };
   $('b-proxima').onclick = () => { if (H.r >= H.totalR) { H.fase = 'sala'; H.r = 0; H.pts = {}; H.usadas = []; return; } novaRodada(); };
   function montaTabela() {
@@ -250,7 +253,7 @@
   }
   function situacao(ti, j, tab, cont, letra, r) {
     const w = tab[ti][j], n = norm(w);
-    if (!n) return 'vazio';
+    if (n.replace(/ /g, '').length < 2) return 'vazio';
     if (n[0] !== letra.toLowerCase()) return 'errada';
     const c = cont[r + ':' + ti + ':' + j];
     if (c) { const sim = c.sim.length, nao = c.nao.length; if (nao > sim || (nao === sim && nao > 0 && c.nao.includes(0))) return 'anulada'; }
@@ -258,7 +261,7 @@
     return iguais ? 'rep' : 'ok';
   }
   function situacaoBase(ti, j, tab, cont, letra, r) {
-    const n = norm(tab[ti][j]); if (!n || n[0] !== letra.toLowerCase()) return false;
+    const n = norm(tab[ti][j]); if (n.replace(/ /g, '').length < 2 || n[0] !== letra.toLowerCase()) return false;
     const c = cont[r + ':' + ti + ':' + j]; if (c) { const sim = c.sim.length, nao = c.nao.length; if (nao > sim || (nao === sim && nao > 0 && c.nao.includes(0))) return false; }
     return true;
   }
@@ -273,7 +276,12 @@
   // ---------- tela de cada jogador ----------
   let ultimaFase = '';
   const resp = $('resposta');
-  resp.addEventListener('input', () => { if (!host || host.fase !== 'escreve') return; meu.resp[host.r + ':' + host.ti] = resp.value.slice(0, 30); });
+  resp.addEventListener('input', () => {
+    if (!host || host.fase !== 'escreve') return;
+    const L = host.letra, v = resp.value;
+    if (L && v.length >= 2 && norm(v[0]) === norm(L) && norm(v[1]) === norm(L)) { const pos = resp.selectionStart; resp.value = L + v.slice(2); try { resp.setSelectionRange(Math.max(1, pos - 1), Math.max(1, pos - 1)); } catch (_) {} }
+    meu.resp[host.r + ':' + host.ti] = resp.value.slice(0, 30);
+  });
   resp.addEventListener('keydown', (e) => { if (e.key === 'Enter') resp.blur(); });
   function desenha() {
     // lista de jogadores na sala
@@ -286,8 +294,8 @@
       mostra('escreve');
       if (f !== ultimaFase) {
         // tema novo: o que estava escrito fica guardado e a caixa limpa
-        resp.value = meu.resp[h.r + ':' + h.ti] || ''; resp.disabled = false; resp.placeholder = h.letra + '…'; JD.som('clique');
-        setTimeout(() => { try { resp.focus(); } catch (_) {} }, 50);
+        resp.value = meu.resp[h.r + ':' + h.ti] || h.letra; resp.disabled = false; resp.placeholder = ''; JD.som('clique');
+        setTimeout(() => { try { resp.focus(); const n = resp.value.length; resp.setSelectionRange(n, n); } catch (_) {} }, 50);
       }
       $('rodada-txt').textContent = `Letra ${h.r} de ${h.totalR} · Tema ${h.ti + 1} de 10`;
       $('letra').textContent = h.letra; $('tema').textContent = h.tema;
@@ -295,7 +303,7 @@
       $('barra').style.width = Math.min(100, (resta2 / SEG_TEMA) * 100) + '%';
       $('conta').textContent = resta2 > 0.2 ? `⏱ ${Math.ceil(resta2)} segundos` : '✋ STOP! Próximo tema…';
       resp.disabled = resta2 <= 0.2;
-      $('minhas').innerHTML = Array.from({ length: h.ti }, (_, i) => `<li>Tema ${i + 1}: <b>${esc(meu.resp[h.r + ':' + i] || '—')}</b></li>`).join('');
+      $('minhas').innerHTML = Array.from({ length: h.ti }, (_, i) => `<li>Tema ${i + 1}: <b>${esc((meu.resp[h.r + ':' + i] || '').length > 1 ? meu.resp[h.r + ':' + i] : '—')}</b></li>`).join('');
     }
     if (h.fase === 'tabela') { mostra('tabela'); tabela(h, f !== ultimaFase); }
     if (h.fase === 'resultado') { mostra('resultado'); resultado(h); }
@@ -314,7 +322,7 @@
       ordem.forEach((j, k) => {
         const s = situacao(ti, j, tab, h.cont, h.letra, h.r), w = tab[ti][j], key = h.r + ':' + ti + ':' + j, c = h.cont[key];
         const pode = j !== eu && (s === 'ok' || s === 'rep') && !c;
-        html += `<td class="${s} ${c ? 'contestada' : ''} ${pode ? 'pode' : ''} ${k === 0 ? 'fixa2' : ''}" data-k="${key}" title="${pode ? 'Toque para contestar' : ''}">${w ? esc(w) : '—'}${c ? ' ⚠️' : ''}${s === 'errada' ? '<small>letra errada</small>' : ''}${s === 'anulada' ? '<small>anulada</small>' : ''}</td>`;
+        html += `<td class="${s} ${c ? 'contestada' : ''} ${pode ? 'pode' : ''} ${k === 0 ? 'fixa2' : ''}" data-k="${key}" title="${pode ? 'Toque para contestar' : ''}">${s !== 'vazio' ? esc(w) : '—'}${c ? ' ⚠️' : ''}${s === 'errada' ? '<small>letra errada</small>' : ''}${s === 'anulada' ? '<small>anulada</small>' : ''}</td>`;
       });
       html += '</tr>';
     });
