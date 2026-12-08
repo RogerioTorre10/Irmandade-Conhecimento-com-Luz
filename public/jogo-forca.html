@@ -220,7 +220,7 @@
     vEsc.classList.add('esconde'); vJogo.classList.add('esconde'); vEsp.classList.add('esconde');
     const rodTxt = `Rodada ${(r % RODADAS) + 1} de ${RODADAS}`;
     if (st.fase === 'escrever') {
-      if (modo === 'cpu' && esc === 1) { vEsp.classList.remove('esconde'); $('msg-espera').textContent = '🤖 O computador está escolhendo uma palavra…'; return; }
+      if (modo === 'cpu' && esc === 1) { vEsp.classList.remove('esconde'); $('msg-espera').textContent = '🤖 O computador está escolhendo uma palavra…'; setTimeout(vezDoComputador, 900); return; }
       if (minhaVezDeEscrever()) {
         vEsc.classList.remove('esconde');
         vEsc.querySelector('h2').textContent = `✍️ ${modo === 'local' ? nomes[esc] + ', s' : 'S'}ua vez de escrever · ${rodTxt}`;
