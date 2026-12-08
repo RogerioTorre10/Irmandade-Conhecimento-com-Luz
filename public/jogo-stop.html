@@ -60,14 +60,14 @@
 <body>
 <header class="jd-topo">
   <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
-  <h1>Stop da Turma<small>Uma letra, dez temas, 30 segundos cada</small></h1>
+  <h1>Stop da Turma<small>Uma letra, dez temas, 15 segundos cada</small></h1>
   <span class="jd-espaco" aria-hidden="true"></span>
 </header>
 <main>
   <!-- entrada -->
   <section class="cartao" id="v-entrada">
     <h2 style="margin-top:0">✋ Stop!</h2>
-    <p>O computador sorteia uma <b>letra</b> e mostra <b>um tema por vez</b>: você tem <b>30 segundos</b> para escrever uma palavra com aquela letra. Depois vem o próximo tema, até completar 10. No final aparece a tabela com as respostas de todos.</p>
+    <p>O computador sorteia uma <b>letra</b> e mostra <b>um tema por vez</b>: você tem <b>15 segundos</b> para escrever uma palavra com aquela letra. Depois vem o próximo tema, até completar 10. No final aparece a tabela com as respostas de todos.</p>
     <p>✅ Palavra certa: <b>10</b> · 🔴 Repetida: <b>5</b> · Vazia ou anulada: <b>0</b>. Não conhece uma palavra? Toque nela para <b>contestar</b>: a turma vota e o dono da palavra pode se justificar.</p>
     <label for="nome"><b>Seu nome</b></label>
     <input class="campo" id="nome" maxlength="14" autocomplete="nickname" placeholder="Como a turma vai te chamar" />
@@ -113,7 +113,7 @@
     <p class="dica">🔴 vermelho = palavra repetida (5 pontos). Toque numa palavra de outra pessoa para <b>contestar</b>.</p>
     <div id="contestadas"></div>
     <p class="conta" id="tab-conta"></p>
-    <div class="jd-acoes" id="tab-dono" hidden><button type="button" class="jd-btn" id="b-fecha-votos">✔ Encerrar a votação</button></div>
+    <div class="jd-acoes" id="tab-dono" hidden><button type="button" class="jd-btn choco" id="b-prorroga">⏱ Prorrogar +1 min</button><button type="button" class="jd-btn" id="b-fecha-votos">✔ Encerrar a votação</button></div>
   </section>
 
   <!-- resultado -->
@@ -135,7 +135,7 @@
   const IDS = JD.TURMA.map(([id]) => id), nomesT = Object.fromEntries(JD.TURMA);
   const TEMAS = ['Cidade', 'Fruta', 'Carro', 'Cor', 'Nome', 'Comida', 'Filme', 'País', 'Estado', 'Animal', 'Objeto', 'Profissão', 'Marca', 'Parte do corpo', 'Esporte', 'Bebida', 'Flor ou planta', 'Time de futebol', 'Cantor ou banda', 'Música', 'Novela', 'Personagem de desenho', 'Super-herói', 'Doce ou sobremesa', 'Coisa que tem na cozinha', 'Minha sogra é…'];
   const LETRAS_SORTEIO = 'ABCDEFGILMNOPRSTV';
-  const RAPIDO = location.hash === '#teste-rapido', SEG_TEMA = RAPIDO ? 3 : 30, FOLGA = 1.5, SEG_VOTO = RAPIDO ? 12 : 90;
+  const RAPIDO = location.hash === '#teste-rapido', SEG_TEMA = RAPIDO ? 3 : 15, FOLGA = 1.5, SEG_VOTO = RAPIDO ? 12 : 180;
   const API = '/api/stop';
 
   let meuNome = JD.ler('stop:nome', ''), meuId = JD.ler('stop:personagem', 'brigadeirao');
@@ -207,13 +207,13 @@
   let partidaVista = '';
   function limpaMeu() { meu.resp = {}; meu.cont = []; meu.votos = {}; meu.just = {}; }
   function recebe(h) {
-    if (h.p && h.p !== partidaVista) { partidaVista = h.p; limpaMeu(); } const k = h.fase + ':' + h.r + ':' + h.ti; if (k !== chaveFase) { chaveFase = k; prazo = performance.now() + h.resta * 1000; } host = h; }
+    if (h.p && h.p !== partidaVista) { partidaVista = h.p; limpaMeu(); } const k = h.fase + ':' + h.r + ':' + h.ti + ':' + (h.x || 0); if (k !== chaveFase) { chaveFase = k; prazo = performance.now() + h.resta * 1000; } host = h; }
 
   // ---------- o anfitrião comanda ----------
   const online = () => jogadores.map((j, i) => (j.online ? i : -1)).filter((i) => i >= 0);
   function publico() {
     const resta = Math.max(0, (H.fim - performance.now()) / 1000);
-    return { p: H.p, fase: H.fase, r: H.r, totalR: H.totalR, letra: H.letra, ti: H.ti, tema: H.ti >= 0 ? H.temas[H.ti] : '', temas: H.fase === 'escreve' ? [] : H.temas, resta, tabela: H.tabela, cont: H.cont, pts: H.pts, ptsR: H.ptsR, nomes: jogadores.map((j) => [j.nome, j.id]) };
+    return { p: H.p, x: H.prorrogou || 0, fase: H.fase, r: H.r, totalR: H.totalR, letra: H.letra, ti: H.ti, tema: H.ti >= 0 ? H.temas[H.ti] : '', temas: H.fase === 'escreve' ? [] : H.temas, resta, tabela: H.tabela, cont: H.cont, pts: H.pts, ptsR: H.ptsR, nomes: jogadores.map((j) => [j.nome, j.id]) };
   }
   function anfitriao() {
     const agora = performance.now();
@@ -225,6 +225,7 @@
     if (H.fase !== 'sala' && jogadores.length && online().length < 2 && H.fase !== 'resultado') { H.fase = 'sala'; $('espera-txt').hidden = false; $('espera-txt').textContent = 'Ficou só você na sala: chame a turma de novo para continuar.'; }
   }
   function novaRodada() {
+    H.prorrogou = 0;
     H.r++; const livres = [...LETRAS_SORTEIO].filter((l) => !H.usadas.includes(l));
     H.letra = livres[Math.floor(Math.random() * livres.length)]; H.usadas.push(H.letra);
     H.temas = TEMAS.slice().sort(() => Math.random() - 0.5).slice(0, 10);
@@ -272,6 +273,8 @@
     H.fase = 'resultado'; JD.som('vitoria');
   }
   $('b-fecha-votos').onclick = () => { if (H && H.fase === 'tabela') fechaVotos(); };
+  // ainda tem discussão sobre alguma palavra? o anfitrião dá mais um minuto
+  $('b-prorroga').onclick = () => { if (H && H.fase === 'tabela') { H.fim = Math.max(H.fim, performance.now()) + 60000; H.prorrogou = (H.prorrogou || 0) + 1; JD.som('clique'); } };
 
   // ---------- tela de cada jogador ----------
   let ultimaFase = '';
@@ -314,7 +317,8 @@
     const tab = h.tabela; if (!tab) return;
     const resta = sala.lado === 0 ? h.resta : Math.max(0, (prazo - performance.now()) / 1000);
     $('tab-titulo').textContent = `Letra ${h.letra} · respostas de todos`;
-    $('tab-conta').textContent = `⏱ Votação encerra em ${Math.ceil(resta)} s` + (sala.lado === 0 ? '' : ' (ou quando o anfitrião encerrar)');
+    const mm = Math.floor(Math.ceil(resta) / 60), ss = String(Math.ceil(resta) % 60).padStart(2, '0');
+    $('tab-conta').textContent = `⏱ Votação encerra em ${mm}:${ss}` + (h.x ? ` (prorrogada ${h.x}×)` : '') + (sala.lado === 0 ? '' : ' · o anfitrião pode prorrogar ou encerrar');
     $('tab-dono').hidden = sala.lado !== 0;
     let html = '<thead><tr><th class="fixa">Tema</th>' + ordem.map((j, k) => `<th class="${k === 0 ? 'fixa2' : ''}"><span class="foto" style="width:20px;height:20px;display:inline-block;vertical-align:middle;background-image:url(${JD.img(IDS.includes(h.nomes[j][1]) ? h.nomes[j][1] : 'brigadeirao')})"></span> ${esc(h.nomes[j][0])}${j === eu ? ' (você)' : ''}</th>`).join('') + '</tr></thead><tbody>';
     h.temas.forEach((t, ti) => {
