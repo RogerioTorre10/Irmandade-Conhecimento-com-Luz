@@ -11,7 +11,7 @@
     { n: 'Instagram', u: 'https://www.instagram.com/conhecimento_com_luz', c: '#d62976', e: '📸' },
     { n: 'Facebook', u: 'https://www.facebook.com/IrmandadeConhecimentoComLuz', c: '#1877f2', e: '👍' },
     { n: 'YouTube', u: 'https://www.youtube.com/@ConhecimentoComLuz?sub_confirmation=1', c: '#e62117', e: '▶' },
-    { n: 'Telegram', u: 'https://t.me/conhecimento_com_luz', c: '#229ed9', e: '✈' }
+    { n: 'Telegram', u: 'https://t.me/irmandade_conhecimento_luz', c: '#229ed9', e: '✈' }
   ];
   // usada quando o servidor ainda não respondeu (capítulos já publicados)
   var RESERVA = [
