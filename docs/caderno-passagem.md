@@ -15,7 +15,7 @@
 - Homolog: PR #34 (backend → develop) e PR #162 (site → develop), criação liberada sem código.
 
 ## Falta
-1. Rogério aprovar merge dos PRs do homolog e testar as letras no celular.
+1. Hotmart pronta pela Lumen: produto 9248001, checkout https://pay.hotmart.com/L108945157D, webhook com Jornada (8199566) + Caderno (9248001). Vendas suspensas até o deploy.
 2. Criar o produto na Hotmart junto com o Rogério (R$ 39,90, 16+, 6 meses, até 50 amigos).
 3. No Render (produção): `CADERNO_PRODUCT_IDS=<id do produto>`; conferir que o webhook da
    Hotmart do produto novo aponta para /api/hotmart/webhook com o mesmo hottok.
