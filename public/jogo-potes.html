@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Potes da Doceria • Doce Confusão</title>
+<meta name="description" content="Arrume a vitrine! Separe os docinhos da turma da Doce Confusão, cada um no seu pote. — Irmandade Conhecimento com Luz" />
+<meta name="theme-color" content="#5c3317" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/assets/css/jogos-doces.css" />
+<style>
+  main{max-width:900px;margin:0 auto;padding:0 10px}
+  .hud{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;font-weight:800;font-size:17px;background:rgba(255,248,236,.96);border:3px solid var(--choco);border-radius:18px;padding:7px 12px;margin:0 auto 10px;max-width:640px}
+  .hud b{color:var(--rosa-dk)}
+  .hud .jd-btn{padding:5px 12px;font-size:15px}
+  .vitrine{border-radius:24px;padding:12px 8px 16px;background:linear-gradient(180deg,rgba(179,229,252,.55),rgba(255,255,255,.45));border:4px solid var(--choco);box-shadow:0 8px 0 rgba(92,51,23,.3),inset 0 0 0 3px rgba(255,255,255,.8)}
+  .placa{text-align:center;font-weight:900;color:#fff;background:repeating-linear-gradient(90deg,#ff6fa5 0 24px,#ff8fbb 24px 48px);border-radius:12px;padding:5px;margin:0 0 10px;letter-spacing:1px;text-shadow:0 2px 0 var(--rosa-dk);font-size:15px}
+  .potes{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 10px;padding-top:var(--sobe)}
+  .pote{--d:var(--bola);position:relative;width:calc(var(--d) + 14px);height:calc(var(--d) * 4 + 30px);border:0;padding:0;background:none;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent}
+  .pote .vidro{position:absolute;inset:12px 0 0 0;border:3px solid rgba(92,51,23,.55);border-top:0;border-radius:0 0 18px 18px;background:linear-gradient(90deg,rgba(255,255,255,.65),rgba(255,255,255,.25) 35%,rgba(255,255,255,.15) 65%,rgba(255,255,255,.5));box-shadow:inset 0 -6px 0 rgba(141,110,99,.25)}
+  .pote .tampa{position:absolute;left:-4px;right:-4px;top:0;height:12px;border-radius:7px;background:#ff8fbb;border:3px solid var(--choco);transition:transform .25s}
+  .pote.cheio .tampa{background:#43a047}
+  .pote.cheio .vidro{box-shadow:inset 0 0 0 3px #a5d6a7,0 0 14px #66bb6a}
+  .pote.sel .vidro{border-color:var(--rosa-dk);box-shadow:0 0 0 3px rgba(255,111,165,.45)}
+  .pote:focus-visible{outline:3px solid var(--rosa-dk);outline-offset:4px;border-radius:12px}
+  .bola{position:absolute;left:7px;width:var(--d);height:var(--d);border-radius:50%;background-color:var(--cor);background-size:260%;background-position:50% 17%;box-shadow:0 0 0 3px var(--cor),inset 0 -4px 0 rgba(0,0,0,.12),0 2px 3px rgba(0,0,0,.25);transition:bottom .18s ease}
+  .bola.subiu{bottom:calc(var(--d) * 4 + 22px) !important}
+  .pote.cheio .bola{animation:pula .5s}
+  @keyframes pula{40%{transform:translateY(-8px) scale(1.08)}}
+  .pote.errou{animation:treme .35s}
+  @keyframes treme{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .aviso{min-height:26px;text-align:center;font-weight:800;font-size:17px;margin:10px 0 0}
+  .dicas{text-align:center;font-size:14px;opacity:.85;margin:6px 0 18px}
+  .legenda{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;margin:10px 0 0;font-size:12px;font-weight:700}
+  .legenda span{display:inline-flex;align-items:center;gap:4px}
+  .legenda i{width:18px;height:18px;border-radius:50%;background-size:260%;background-position:50% 17%;box-shadow:0 0 0 2px var(--cor)}
+  .inicio-caixa ul{text-align:left;padding-left:20px;margin:8px 0}
+  .inicio-caixa li{margin:4px 0}
+  .niveis{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}
+  .niveis .jd-btn{padding:6px 10px;font-size:14px}
+  .pt-convite{margin-top:10px}
+</style>
+</head>
+<body>
+<header class="jd-topo">
+  <a class="jd-voltar" href="/jogos">⬅ Jogos</a>
+  <h1>Potes da Doceria<small>Turma da Doce Confusão</small></h1>
+  <span class="jd-espaco" aria-hidden="true"></span>
+</header>
+<main>
+  <div class="hud">
+    <span>Fase <b id="fase">1</b></span><span>👆 <b id="jogadas">0</b></span><span>🏆 <b id="melhor">–</b></span>
+    <button type="button" class="jd-btn claro" id="desfazer" title="Desfazer" aria-label="Desfazer">↶</button>
+    <button type="button" class="jd-btn claro" id="recomecar" title="Recomeçar a fase" aria-label="Recomeçar a fase">↺</button>
+    <button type="button" class="jd-btn claro" id="menu" title="Escolher fase" aria-label="Escolher fase">☰</button>
+  </div>
+  <section class="vitrine">
+    <div class="placa">🍬 ARRUME A VITRINE! 🍬</div>
+    <div class="potes" id="potes"></div>
+    <div class="legenda" id="legenda" aria-hidden="true"></div>
+  </section>
+  <p class="aviso" id="aviso" aria-live="polite"></p>
+  <p class="dicas">Toque num pote para pegar o doce de cima e depois toque no pote onde quer colocar. Só pode colocar em cima do mesmo doce ou num pote vazio.</p>
+</main>
+
+<div class="jd-modal ativa" id="tela" role="dialog" aria-modal="true" aria-labelledby="tela-t">
+  <div class="jd-caixa">
+    <h2 id="tela-t">🍬 Que confusão!</h2>
+    <div id="tela-p" class="inicio-caixa">
+      <p>A turma brincou de esconde-esconde dentro dos potes da vitrine e agora está tudo misturado!</p>
+      <ul>
+        <li>👆 Toque num <b>pote</b> para pegar o doce de cima.</li>
+        <li>🫙 Toque em outro pote para colocar: só vale em cima do <b>mesmo doce</b> ou num <b>pote vazio</b>.</li>
+        <li>✅ Pote com 4 doces iguais: a tampa fica verde!</li>
+        <li>↶ Errou o caminho? Use <b>↶</b> para voltar ou <b>↺</b> para recomeçar.</li>
+        <li>⭐ A cada fase entram mais doces da turma.</li>
+      </ul>
+    </div>
+    <div class="jd-acoes"><button type="button" class="jd-btn" id="tela-ok">▶ Começar</button></div>
+  </div>
+</div>
+<footer class="jd-rodape">Doce Confusão © Rogério A S Torres · Irmandade Conhecimento com Luz. Personagens e nomes de uso exclusivo do autor.</footer>
+
+<script src="/assets/js/jogos-doces.js"></script>
+<script>
+;(function () {
+  'use strict';
+  var CAP = 4;
+  var CORES = ['#ff6fa5','#5c3317','#ffd54f','#4fd1c5','#b388ff','#ff8a3d','#43a047','#1e88e5','#e53935'];
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---- gerador com solução garantida ----
+  function rnd(seed) { return function () { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }; }
+  function chave(p) { return p.map(function (t) { return t.join(''); }).sort().join('|'); }
+  function pode(p, a, b) {
+    if (a === b || !p[a].length || p[b].length >= CAP) return false;
+    var x = p[a][p[a].length - 1];
+    return !p[b].length || p[b][p[b].length - 1] === x;
+  }
+  function mover(p, a, b) {
+    var x = p[a][p[a].length - 1], n = 0;
+    while (p[a].length && p[a][p[a].length - 1] === x && p[b].length < CAP) { p[b].push(p[a].pop()); n++; }
+    return n;
+  }
+  function resolvido(p) { return p.every(function (t) { return !t.length || (t.length === CAP && t.every(function (v) { return v === t[0]; })); }); }
+  function resolve(ini, limite) {
+    var vistos = {}, pilha = [ini.map(function (t) { return t.slice(); })], n = 0;
+    vistos[chave(ini)] = 1;
+    while (pilha.length) {
+      var p = pilha.pop();
+      if (resolvido(p)) return true;
+      if (++n > limite) return null;
+      for (var a = 0; a < p.length; a++) for (var b = 0; b < p.length; b++) {
+        if (!pode(p, a, b)) continue;
+        if (p[a].every(function (v) { return v === p[a][0]; }) && !p[b].length) continue; // mover pote uniforme p/ vazio é inútil
+        var q = p.map(function (t) { return t.slice(); }); mover(q, a, b);
+        var k = chave(q); if (vistos[k]) continue; vistos[k] = 1; pilha.push(q);
+      }
+    }
+    return false;
+  }
+  function gerar(fase, k) {
+    var r = rnd(fase * 7919 + 17), tent = 0;
+    while (true) {
+      tent++;
+      var bolas = []; for (var c = 0; c < k; c++) for (var i = 0; i < CAP; i++) bolas.push(c);
+      for (var j = bolas.length - 1; j > 0; j--) { var m = Math.floor(r() * (j + 1)); var t = bolas[j]; bolas[j] = bolas[m]; bolas[m] = t; }
+      var p = []; for (c = 0; c < k; c++) p.push(bolas.slice(c * CAP, c * CAP + CAP));
+      p.push([]); p.push([]);
+      var prontos = p.filter(function (t) { return t.length === CAP && t.every(function (v) { return v === t[0]; }); }).length;
+      if (prontos > 0) continue;
+      var ok = resolve(p, 60000);
+      if (ok === true) return p;
+      if (tent > 40) { k = Math.max(3, k - 1); tent = 0; }
+    }
+  }
+  window.__potes = { gerar: gerar, resolve: resolve };
+
+  // ---- estado ----
+  var fase = 1, potes = [], hist = [], jogadas = 0, sel = -1, turma = [], ocupado = false;
+  var maxFase = JD.ler('potes.max', 1), recordes = JD.ler('potes.rec', {});
+  function doces(f) { return Math.min(3 + Math.floor((f - 1) / 2), 9); }
+
+  function escolherTurma(f, k) {
+    var r = rnd(f * 131 + 7), lista = JD.TURMA.slice();
+    for (var j = lista.length - 1; j > 0; j--) { var m = Math.floor(r() * (j + 1)); var t = lista[j]; lista[j] = lista[m]; lista[m] = t; }
+    return lista.slice(0, k);
+  }
+
+  function tamanho() {
+    var n = potes.length, w = Math.min(document.querySelector('.vitrine').clientWidth - 16, 880);
+    var porLinha = n <= 7 ? n : Math.ceil(n / 2);
+    var d = Math.floor((w - porLinha * 10) / porLinha) - 14;
+    var alt = window.innerHeight;
+    var linhas = Math.ceil(n / porLinha);
+    var maxD = Math.floor((alt * 0.62 / linhas - 40) / 4);
+    d = Math.max(30, Math.min(d, maxD, 64));
+    document.documentElement.style.setProperty('--bola', d + 'px');
+    document.documentElement.style.setProperty('--sobe', (d + 10) + 'px');
+    var cont = $('potes'); cont.style.maxWidth = (porLinha * (d + 24) + 10) + 'px'; cont.style.margin = '0 auto';
+  }
+
+  function desenhar() {
+    var cont = $('potes'); cont.innerHTML = '';
+    potes.forEach(function (t, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'pote';
+      var cheio = t.length === CAP && t.every(function (v) { return v === t[0]; });
+      if (cheio) b.classList.add('cheio'); if (i === sel) b.classList.add('sel');
+      b.setAttribute('aria-label', 'Pote ' + (i + 1) + ': ' + (t.length ? t.map(function (v) { return turma[v][1]; }).join(', ') : 'vazio'));
+      b.innerHTML = '<span class="tampa"></span><span class="vidro"></span>';
+      t.forEach(function (v, j) {
+        var s = document.createElement('span'); s.className = 'bola';
+        s.style.setProperty('--cor', CORES[v % CORES.length]);
+        s.style.backgroundImage = 'url(' + JD.img(turma[v][0]) + ')';
+        s.style.bottom = 'calc(' + j + ' * (var(--d) + 2px) + 6px)';
+        if (i === sel && j === t.length - 1) s.classList.add('subiu');
+        b.appendChild(s);
+      });
+      b.addEventListener('click', function () { tocar(i); });
+      cont.appendChild(b);
+    });
+    $('fase').textContent = fase; $('jogadas').textContent = jogadas;
+    $('melhor').textContent = recordes[fase] || '–';
+    $('desfazer').disabled = !hist.length;
+  }
+
+  function legenda() {
+    $('legenda').innerHTML = turma.map(function (p, i) {
+      return '<span><i style="--cor:' + CORES[i % CORES.length] + ';background-image:url(' + JD.img(p[0]) + ')"></i>' + p[1] + '</span>';
+    }).join('');
+  }
+
+  function iniciar(f) {
+    fase = f; var k = doces(f);
+    $('aviso').textContent = 'Preparando a vitrine…';
+    setTimeout(function () {
+      potes = gerar(f, k); turma = escolherTurma(f, k); hist = []; jogadas = 0; sel = -1; ocupado = false;
+      inicial = potes.map(function (t) { return t.slice(); });
+      tamanho(); desenhar(); legenda();
+      $('aviso').textContent = 'Fase ' + f + ': ' + k + ' doces da turma. Arrume a vitrine!';
+    }, 20);
+  }
+  var inicial = [];
+
+  function tocar(i) {
+    if (ocupado) return;
+    if (sel < 0) {
+      if (!potes[i].length) { JD.som('erro'); return; }
+      var t = potes[i];
+      if (t.length === CAP && t.every(function (v) { return v === t[0]; })) { JD.som('clique'); $('aviso').textContent = 'Esse pote já está arrumado! ✅'; return; }
+      sel = i; JD.som('clique'); desenhar(); return;
+    }
+    if (i === sel) { sel = -1; desenhar(); return; }
+    if (!pode(potes, sel, i)) {
+      JD.som('erro'); $('aviso').textContent = 'Ali não cabe! Só em cima do mesmo doce ou num pote vazio.';
+      var el = $('potes').children[i]; el.classList.remove('errou'); void el.offsetWidth; el.classList.add('errou');
+      return;
+    }
+    hist.push(potes.map(function (t) { return t.slice(); }));
+    var antes = potes[i].length; mover(potes, sel, i); jogadas++; sel = -1;
+    var t2 = potes[i];
+    var fechou = t2.length === CAP && t2.every(function (v) { return v === t2[0]; });
+    JD.som(fechou ? 'come' : 'move');
+    if (fechou) $('aviso').textContent = turma[t2[0]][1] + ' está no pote certo! 🎉';
+    else $('aviso').textContent = '';
+    desenhar();
+    if (resolvido(potes)) vitoria();
+  }
+
+  function vitoria() {
+    ocupado = true;
+    if (!recordes[fase] || jogadas < recordes[fase]) recordes[fase] = jogadas;
+    JD.gravar('potes.rec', recordes);
+    if (fase + 1 > maxFase) { maxFase = fase + 1; JD.gravar('potes.max', maxFase); }
+    setTimeout(function () {
+      JD.som('vitoria'); JD.confete();
+      $('tela-t').textContent = '🎉 Vitrine arrumada!';
+      var p = '<p>Fase ' + fase + ' em <b>' + jogadas + '</b> jogadas' + (recordes[fase] === jogadas ? ' — seu recorde! 🏆' : '.') + '</p>' +
+        '<p>A turma agradece: cada doce voltou para o seu pote!</p>';
+      $('tela-p').innerHTML = p;
+      $('tela-ok').textContent = '▶ Próxima fase';
+      modo = 'proxima';
+      convite();
+      $('tela').classList.add('ativa');
+    }, 450);
+  }
+
+  function convite() {
+    var caixa = document.querySelector('#tela .jd-caixa');
+    var velho = caixa.querySelector('.pt-convite'); if (velho) velho.remove();
+    if (!window.RedesIrmandade) return;
+    try {
+      var bloco = document.createElement('div'); bloco.className = 'pt-convite';
+      if (fase % 3 === 0 && RedesIrmandade.videos) {
+        bloco.innerHTML = '<p class="rd-tit">🍬 A turma tem novela! Já viu o capítulo novo?</p>';
+        RedesIrmandade.videos().then(function (vs) {
+          var cap = vs.filter(function (v) { return /doce confus[aã]o/i.test(v.titulo) && /cap[ií]tulo/i.test(v.titulo); })[0] || vs[0];
+          if (cap && bloco.isConnected) bloco.appendChild(RedesIrmandade.video(cap.id, cap.titulo, RedesIrmandade.vertical(cap)));
+          var q = document.createElement('p'); q.className = 'rd-tit'; q.style.marginTop = '8px'; q.textContent = 'Siga a turma para não perder o próximo:';
+          bloco.appendChild(q); bloco.appendChild(RedesIrmandade.botoes(true));
+        });
+      } else {
+        bloco.innerHTML = '<p class="rd-tit">📲 Siga a turma da Doce Confusão:</p>';
+        bloco.appendChild(RedesIrmandade.botoes(true));
+      }
+      caixa.appendChild(bloco);
+    } catch (_) {}
+  }
+
+  var modo = 'inicio';
+  function fecharTela() {
+    var b = document.querySelector('#tela .pt-convite'); if (b) b.remove();
+    $('tela').classList.remove('ativa');
+  }
+  $('tela-ok').addEventListener('click', function () {
+    JD.som('clique');
+    if (modo === 'proxima') { fecharTela(); iniciar(fase + 1); }
+    else if (modo === 'menu') { fecharTela(); }
+    else { fecharTela(); iniciar(Math.min(maxFase, 60)); }
+    modo = 'jogo';
+  });
+  $('desfazer').addEventListener('click', function () {
+    if (!hist.length || ocupado) return;
+    potes = hist.pop(); jogadas++; sel = -1; JD.som('clique'); $('aviso').textContent = ''; desenhar();
+  });
+  $('recomecar').addEventListener('click', function () {
+    if (ocupado) return;
+    potes = inicial.map(function (t) { return t.slice(); }); hist = []; jogadas = 0; sel = -1; JD.som('clique');
+    $('aviso').textContent = 'Fase recomeçada.'; desenhar();
+  });
+  $('menu').addEventListener('click', function () {
+    JD.som('clique');
+    $('tela-t').textContent = '☰ Escolha a fase';
+    var h = '<p>Você já chegou até a fase <b>' + maxFase + '</b>.</p><div class="niveis">';
+    for (var f = 1; f <= Math.min(maxFase, 60); f++) h += '<button type="button" class="jd-btn ' + (f === fase ? '' : 'claro') + '" data-f="' + f + '">' + f + (recordes[f] ? ' ⭐' : '') + '</button>';
+    $('tela-p').innerHTML = h + '</div>';
+    $('tela-ok').textContent = 'Continuar a fase atual';
+    modo = 'menu';
+    $('tela-p').querySelectorAll('[data-f]').forEach(function (b) {
+      b.addEventListener('click', function () { fecharTela(); modo = 'jogo'; iniciar(+b.getAttribute('data-f')); });
+    });
+    $('tela').classList.add('ativa');
+  });
+  window.addEventListener('resize', function () { if (potes.length) { tamanho(); } });
+  if (maxFase > 1) $('tela-ok').textContent = '▶ Continuar da fase ' + Math.min(maxFase, 60);
+})();
+</script>
+<script src="/assets/js/redes.js"></script>
+<script src="/assets/js/visitas.js"></script>
+</body>
+</html>
