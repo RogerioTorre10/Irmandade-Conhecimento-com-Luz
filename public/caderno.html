@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Dancing+Script:wght@500&family=Gloria+Hallelujah&family=Indie+Flower&family=Kalam&family=Patrick+Hand&family=Special+Elite&display=swap" rel="stylesheet" />
 <style>
   :root{--papel:#fffaf0;--linha:#cfdff2;--margem:#f3a6a6;--tinta:#2d2540;--caneta:#1f3a8a;--suave:#6f6585;--capa:#8e6cc9;--capa2:#5d3f96;--fita:#f7d58b;--pauta:34px}
   body[data-tema="rosa"]{--capa:#e2729c;--capa2:#a9406a}
@@ -30,7 +30,8 @@
   .capa{position:relative;border-radius:10px 18px 18px 10px;padding:40px 26px 34px 44px;color:#fff;min-height:220px;
         background:linear-gradient(135deg,var(--capa),var(--capa2));box-shadow:0 14px 34px rgba(0,0,0,.45), inset 12px 0 0 rgba(0,0,0,.18)}
   .capa::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:4px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.55) 0 10px,transparent 10px 22px)}
-  .capa h1{margin:0 0 8px;font-size:clamp(40px,10vw,62px);line-height:1;font-family:"Caveat",cursive;font-weight:700}
+  .capa h1{margin:0 0 8px;font-size:clamp(40px,10vw,62px);line-height:1.1;font-family:var(--fl,"Caveat"),cursive;font-weight:700}
+  .capa h1[data-letra]{font-size:clamp(30px,8vw,calc(var(--fz,27px) * 2.2));font-weight:400}
   .capa p{margin:0;opacity:.95;font-size:17px}
   .capa .fita{position:absolute;right:26px;top:-8px;width:34px;height:74px;background:var(--fita);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
   .capa .etiqueta{display:inline-block;margin-top:22px;background:var(--papel);color:var(--tinta);border-radius:6px;padding:8px 16px;font-family:"Caveat",cursive;font-size:26px;transform:rotate(-2deg);box-shadow:0 3px 8px rgba(0,0,0,.25)}
@@ -46,7 +47,7 @@
   .folha .sub{color:var(--suave);margin:0;font-size:15px;line-height:var(--pauta)}
   label.campo{display:block;margin:0;font-weight:700;font-size:15px;color:#4a3f63;line-height:var(--pauta)}
   input[type=text],textarea{width:100%;border:0;outline:none;color:var(--caneta);
-       font-family:"Caveat","Segoe Print",cursive;font-size:27px;line-height:var(--pauta);padding:0 4px;margin:0;
+       font-family:var(--fl,"Caveat"),"Segoe Print",cursive;font-size:var(--fz,27px);line-height:var(--pauta);padding:0 4px;margin:0;
        background:transparent;background-image:repeating-linear-gradient(180deg,transparent 0 calc(var(--pauta) - 2px),rgba(93,63,150,.35) calc(var(--pauta) - 2px) var(--pauta));
        background-attachment:local}
   input[type=text]{height:var(--pauta)}
@@ -54,7 +55,7 @@
   input[type=text]:focus,textarea:focus{background-image:repeating-linear-gradient(180deg,transparent 0 calc(var(--pauta) - 2px),var(--capa) calc(var(--pauta) - 2px) var(--pauta))}
   input::placeholder,textarea::placeholder{color:#b6abc9}
   .fixo{font-family:"Caveat",cursive;font-size:34px;font-weight:700;color:var(--capa2);line-height:var(--pauta)}
-  .escrita{font-family:"Caveat",cursive;font-size:27px;line-height:var(--pauta);color:var(--caneta);white-space:pre-wrap;word-wrap:break-word}
+  .escrita{font-family:var(--fl,"Caveat"),cursive;font-size:var(--fz,27px);line-height:var(--pauta);color:var(--caneta);white-space:pre-wrap;word-wrap:break-word}
   .rodape{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--suave);font-size:14px}
   .numero{font-family:"Caveat",cursive;font-size:22px}
 
@@ -107,7 +108,7 @@
   .convites b{font-family:"Caveat",cursive;font-size:26px}
   .selo{font-size:13px;border-radius:999px;padding:3px 10px;background:#eee;color:#555}
   .selo.sim{background:#d7f5e3;color:#1f7a4d}
-  .pagina .quem{font-family:"Caveat",cursive;font-size:44px;font-weight:700;color:var(--capa2);line-height:calc(var(--pauta) * 2)}
+  .pagina .quem{font-family:var(--fl,"Caveat"),cursive;font-size:calc(var(--fz,27px) * 1.6);font-weight:700;color:var(--capa2);line-height:calc(var(--pauta) * 2)}
   .pagina .apelido{color:var(--suave);font-size:15px;line-height:var(--pauta)}
   .resp{margin:0}
   .resp .q{font-size:14px;color:var(--suave);font-weight:700;line-height:var(--pauta)}
@@ -123,6 +124,20 @@
   details.painel > summary{cursor:pointer;color:#f5eefc;font-weight:800;font-size:17px;list-style:none;padding:10px 4px}
   details.painel > summary::before{content:"▸ ";}
   details.painel[open] > summary::before{content:"▾ ";}
+  /* ---------- letras (cada um escreve com a sua) ---------- */
+  [data-letra=caveat]{--fl:"Caveat";--fz:27px}
+  [data-letra=patrick]{--fl:"Patrick Hand";--fz:23px}
+  [data-letra=indie]{--fl:"Indie Flower";--fz:22px}
+  [data-letra=dancing]{--fl:"Dancing Script";--fz:25px}
+  [data-letra=special]{--fl:"Special Elite";--fz:18px}
+  [data-letra=kalam]{--fl:"Kalam";--fz:20px}
+  [data-letra=gloria]{--fl:"Gloria Hallelujah";--fz:18px}
+  .letras{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:6px 0 4px}
+  .letras button{border:2px solid #e2d8ef;background:#fff;border-radius:12px;padding:6px 8px;cursor:pointer;text-align:left;color:var(--caneta);line-height:1.2}
+  .letras button .amostra{display:block;font-family:var(--fl);font-size:var(--fz)}
+  .letras button small{display:block;font-family:"Trebuchet MS",sans-serif;font-size:12px;color:var(--suave)}
+  .letras button[aria-pressed="true"]{border-color:var(--capa2);background:#f5eefc}
+  .prazo{font-size:14px;color:var(--suave);line-height:21px;margin-top:8px}
   .faixa-amostra{background:#fff3d6;color:#4a3a12;border-radius:12px;padding:14px 16px;margin-top:6px;font-size:15px;line-height:21px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
   @media (max-width:520px){.folha{padding:30px 12px 22px 52px}.folha::after{left:8px}}
   @media (prefers-reduced-motion:reduce){.livro > .pg.anima{transition-duration:.15s}}
@@ -147,6 +162,18 @@
   const linkConvite = (cod, tok) => `${location.origin}/caderno?c=${cod}&i=${encodeURIComponent(tok)}`;
   const linkDona = (cod, k) => `${location.origin}/caderno?c=${cod}&k=${encodeURIComponent(k)}`;
   const REACOES = ['❤️', '😂', '🥹', '😮', '🙏', '⭐'];
+  const LETRAS = [['caveat', 'Caneta de caderno'], ['patrick', 'Letra redonda'], ['indie', 'Letra de menina'], ['dancing', 'Caligrafia elegante'],
+    ['kalam', 'Letra de forma'], ['gloria', 'Divertida'], ['special', 'Máquina de escrever']];
+  const letraOk = (l) => (LETRAS.some(([k]) => k === l) ? l : 'caveat');
+  const seletorLetra = (atual, txt = 'Aa Amizade') => `<div class="letras">${LETRAS.map(([k, n]) =>
+    `<button type="button" data-letra="${k}" aria-pressed="${k === atual}"><span class="amostra">${txt}</span><small>${n}</small></button>`).join('')}</div>`;
+  function ligarLetras(root, aoEscolher) {
+    root.querySelectorAll('.letras button').forEach((b) => b.onclick = () => {
+      root.querySelectorAll('.letras button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      aoEscolher(b.dataset.letra);
+    });
+  }
+  const COMPRA_URL = 'https://pay.hotmart.com/L108945157D'; // checkout da Hotmart (produto 9248001)
   const MODELO = {
     voce: ['Aniversário (dia e mês)', 'Signo', 'Cor favorita', 'Comida favorita', 'Música que não sai da sua cabeça', 'Filme ou série favorita',
       'O que você faz no tempo livre?', 'Um sonho', 'Uma frase que te define'],
@@ -167,18 +194,18 @@
       P('Um desejo para o meu futuro', 'dona'), P('Qual música é a nossa cara?', 'extra')].map((x, k) => ({ id: k, ...x }));
     const R = (...v) => Object.fromEntries(v.map((t, k) => [String(k), t]).filter(([, t]) => t));
     return {
-      caderno: { codigo: 'AMOSTRA', titulo: 'Caderno da Clara 💜', dona: 'Clara', tema: 'lilas', visibilidade: 'todos', perguntas },
+      caderno: { codigo: 'AMOSTRA', titulo: 'Caderno da Clara 💜', dona: 'Clara', tema: 'lilas', visibilidade: 'todos', perguntas, fonte: 'caveat', aberto: true, aberto_ate: '6 meses depois da compra' },
       convites: [
-        { id: 1, nome: 'Marina', convite: 'amostra-marina', apelido: 'Mari', reacao: '🥹', data: '2026-11-02', respostas: R('14 de março', 'Peixes (e com muito orgulho)', 'Verde-água', 'Lasanha da minha vó',
+        { id: 1, nome: 'Marina', convite: 'amostra-marina', apelido: 'Mari', reacao: '🥹', data: '2026-11-02', fonte: 'indie', respostas: R('14 de março', 'Peixes (e com muito orgulho)', 'Verde-água', 'Lasanha da minha vó',
           'Aquela que a gente cantou no ônibus a viagem inteira', 'Conhecer a praia de Jericoacoara', 'No primeiro dia de aula, você me emprestou uma caneta e nunca mais devolvi kkk',
           'Achei que você era séria demais. Errei feio!', 'Arrumar o cabelo toda vez que passa por um espelho', 'A noite em que a luz acabou e a gente ficou contando história de terror até amanhecer',
           'Brigadeiro de colher, porque é doce e não tem como ficar longe', 'Que você nunca perca esse riso alto que faz todo mundo rir junto', 'Qualquer uma que dê pra gritar no refrão'),
           recado: 'Clara, obrigada por ser casa quando eu precisei. Te amo pra sempre! 💜' },
-        { id: 2, nome: 'Pedro', convite: 'amostra-pedro', apelido: 'Pedrão', reacao: '😂', data: '2026-11-05', respostas: R('2 de agosto', 'Leão', 'Preto', 'Pizza de calabresa',
+        { id: 2, nome: 'Pedro', convite: 'amostra-pedro', apelido: 'Pedrão', reacao: '😂', data: '2026-11-05', fonte: 'kalam', respostas: R('2 de agosto', 'Leão', 'Preto', 'Pizza de calabresa',
           '', 'Ter uma banda', 'No grupo do trabalho de ciências que deu tudo errado', 'Que você mandava em todo mundo (e mandava mesmo)', 'Falar "gente, presta atenção" antes de qualquer frase',
           'O vulcão de bicarbonato que explodiu na sala da diretora', 'Pé de moleque: parece durinha mas é um doce', 'Que você vire chefe de verdade, já que treina desde criança', ''),
           recado: 'Valeu por me aguentar desde o ciências. Sucesso, chefe!' },
-        { id: 3, nome: 'Bia', convite: 'amostra-bia', apelido: 'Bibi', reacao: '❤️', data: '2026-11-09', respostas: R('30 de outubro', 'Escorpião', 'Lilás, igual a você', 'Açaí com tudo',
+        { id: 3, nome: 'Bia', convite: 'amostra-bia', apelido: 'Bibi', reacao: '❤️', data: '2026-11-09', fonte: 'dancing', respostas: R('30 de outubro', 'Escorpião', 'Lilás, igual a você', 'Açaí com tudo',
           'A trilha daquele filme que a gente viu três vezes', 'Morar fora um tempo', 'Na fila da cantina, discutindo qual salgado era melhor', 'Que você era a pessoa mais engraçada da turma',
           'Fazer áudio de cinco minutos', 'Seu aniversário surpresa que você descobriu uma hora antes e fingiu muito mal', 'Bem-casado: quem tem você do lado tem sorte', 'Muitas viagens, e que eu vá em todas',
           'A do nosso karaokê'), recado: 'Amiga, que esse caderno guarde tudo o que a gente ainda vai viver. Conta comigo sempre!' },
@@ -196,13 +223,13 @@
     const todos = () => s.convites.concat([s.voce]);
     const respondeu = (c) => !!c.respostas;
     const pagina = (c) => ({ id: c.id, nome: c.nome, apelido: c.apelido, respostas: { ...c.respostas, ...(c.recado ? { recado: c.recado } : {}) },
-      oculta: !!s.oculta[c.id], reacao: c.reacao || '', data: c.data, minha: c.convite === chave });
+      oculta: !!s.oculta[c.id], reacao: c.reacao || '', data: c.data, minha: c.convite === chave, fonte: c.fonte || 'caveat' });
     const cad = { ...s.caderno, respostas: todos().filter(respondeu).length };
     const [, cod, rota, id] = path.split(/[/?]/);
     if (path.startsWith('/AMOSTRA?convite=')) {
       const c = todos().find((x) => x.convite === decodeURIComponent(path.split('=')[1]));
       if (!c) throw new Error('Este convite não vale para o caderno de amostra.');
-      return { ok: true, caderno: cad, convidado: { nome: c.nome, respondeu: respondeu(c), minha: respondeu(c) ? { apelido: c.apelido, respostas: { ...c.respostas, ...(c.recado ? { recado: c.recado } : {}) } } : null } };
+      return { ok: true, caderno: cad, convidado: { nome: c.nome, respondeu: respondeu(c), minha: respondeu(c) ? { apelido: c.apelido, fonte: c.fonte || 'caveat', respostas: { ...c.respostas, ...(c.recado ? { recado: c.recado } : {}) } } : null } };
     }
     if (rota === 'convites' && metodo === 'GET') return { ok: true, convites: todos().map((c) => ({ nome: c.nome, convite: c.convite, respondeu: respondeu(c) })) };
     if (rota === 'convites' && metodo === 'POST') throw new Error('No caderno de amostra não dá para convidar. No seu caderno você convida até 50 amigos. 😉');
@@ -213,7 +240,7 @@
     if (rota === 'respostas' && metodo === 'POST') {
       const c = todos().find((x) => x.convite === corpo.convite); const editou = respondeu(c);
       const { recado, ...resp } = { ...corpo.respostas, recado: corpo.recado };
-      c.respostas = resp; c.recado = recado || ''; c.apelido = corpo.apelido || ''; c.data = new Date().toISOString().slice(0, 10);
+      c.respostas = resp; c.recado = recado || ''; c.apelido = corpo.apelido || ''; c.fonte = corpo.fonte || 'caveat'; c.data = new Date().toISOString().slice(0, 10);
       amGravar(s); return { ok: true, editou, pode_ler: true };
     }
     if (rota === 'respostas' && metodo === 'PATCH') {
@@ -235,7 +262,7 @@
   const meus = { ler() { try { return JSON.parse(localStorage.getItem('cadernos:meus') || '[]'); } catch (e) { return []; } },
     gravar(l) { try { localStorage.setItem('cadernos:meus', JSON.stringify(l.slice(0, 30))); } catch (e) {} } };
   const tema = (t) => { document.body.dataset.tema = t || 'lilas'; };
-  const capaHTML = (c, etiqueta = '') => `<section class="capa"><span class="fita"></span><h1>${esc(c.titulo)}</h1><p>de <b>${esc(c.dona)}</b></p>${etiqueta ? `<span class="etiqueta">${etiqueta}</span>` : ''}</section>`;
+  const capaHTML = (c, etiqueta = '') => `<section class="capa"><span class="fita"></span><h1 data-letra="${letraOk(c.fonte)}">${esc(c.titulo)}</h1><p>de <b>${esc(c.dona)}</b></p>${etiqueta ? `<span class="etiqueta">${etiqueta}</span>` : ''}</section>`;
   function copiar(txt, btn) {
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => {
       const o = btn.textContent; btn.textContent = '✔ Copiado!'; setTimeout(() => (btn.textContent = o), 1500);
@@ -344,28 +371,59 @@
   }
 
   // ================================================================ CRIAR
-  // Enquanto a compra pela Hotmart não estiver pronta, no site só aparece a amostra.
-  const CRIAR_ATIVO = H === 'localhost' || H === '127.0.0.1';
-  function telaCriar() {
-    tema('lilas');
-    if (!CRIAR_ATIVO) {
-      $app.innerHTML = `
-        <section class="capa"><span class="fita"></span><h1>Caderno de Recordações</h1>
-          <p>Lembra do caderno de perguntas que passava de mão em mão? Crie o seu, convide os amigos e guarde para sempre o que cada um escreveu sobre você. 💜</p>
-          <div class="linha-btn"><a class="btn sec" id="verAmostra" href="${linkAmostra}">👀 Folhear um caderno de amostra</a></div></section>
-        <section class="folha"><h2>Em breve! ✨</h2>
-          <p class="escrita">O seu caderno vai poder ser criado aqui muito em breve.</p>
-          <p class="sub">Enquanto isso, folheie o caderno de amostra: veja como a dona lê as páginas e escreva a sua como convidado.</p>
-          <div class="linha-btn"><a class="btn" href="${linkAmostra}">📖 Abrir o caderno de amostra</a></div></section>`;
-      return;
-    }
-    const lista = meus.ler();
-    $app.innerHTML = `
-      <section class="capa"><span class="fita"></span><h1>Caderno de Recordações</h1>
+  // Para criar é preciso o código da compra (chega por e-mail depois da compra na Hotmart).
+  // No homolog o servidor libera sem código, para testes.
+  const meusHTML = () => { const lista = meus.ler(); return lista.length ? `<section class="folha lista-meus"><h2>Meus cadernos</h2>${lista.map((m) => `<p>📒 <a href="${linkDona(m.c, m.k)}">${esc(m.t)}</a></p>`).join('')}
+        <small class="dica">Só aparecem os cadernos criados neste aparelho.</small></section>` : ''; };
+  const capaVenda = `<section class="capa"><span class="fita"></span><h1>Caderno de Recordações</h1>
         <p>Lembra do caderno de perguntas que passava de mão em mão? Crie o seu, convide os amigos e guarde para sempre o que cada um escreveu sobre você. 💜</p>
-        <div class="linha-btn"><a class="btn sec" id="verAmostra" href="${linkAmostra}">👀 Folhear um caderno de amostra</a></div></section>
-      ${lista.length ? `<section class="folha lista-meus"><h2>Meus cadernos</h2>${lista.map((m) => `<p>📒 <a href="${linkDona(m.c, m.k)}">${esc(m.t)}</a></p>`).join('')}
-        <small class="dica">Só aparecem os cadernos criados neste aparelho.</small></section>` : ''}
+        <div class="linha-btn"><a class="btn sec" id="verAmostra" href="${linkAmostra}">👀 Folhear um caderno de amostra</a></div></section>`;
+  async function telaCriar() {
+    tema('lilas');
+    const cod = (q.get('compra') || '').trim().toUpperCase();
+    $app.innerHTML = capaVenda + '<section class="folha"><p class="sub">Carregando…</p></section>';
+    let liberado = false, ok = null, erroIni = '';
+    try { const r = await api('/compra/verificar', { method: 'POST', body: JSON.stringify({ compra: cod }) }); liberado = !!r.liberado; ok = r; }
+    catch (e) { erroIni = cod ? e.message : ''; }
+    if (liberado || (cod && ok)) return formCriar(liberado ? '' : cod);
+    $app.innerHTML = capaVenda + meusHTML() + `
+      <section class="folha">
+        <h2>Já comprou? ✨</h2>
+        <p class="sub">Digite o código que chegou no seu e-mail depois da compra.</p>
+        <label class="campo" for="codCompra">Código do caderno</label><input type="text" id="codCompra" maxlength="20" placeholder="CR-XXXX-XXXX" value="${esc(cod)}" style="text-transform:uppercase" />
+        <div class="erro" id="erroCod">${esc(erroIni)}</div>
+        <div class="linha-btn"><button class="btn" id="usarCod">📒 Criar meu caderno</button></div>
+        <details style="margin-top:14px"><summary class="sub" style="cursor:pointer">Não recebeu o código?</summary>
+          <p class="sub">Olhe a caixa de spam. Se não achar, digite o e-mail usado na compra:</p>
+          <input type="text" id="emailReenv" maxlength="120" placeholder="seu@email.com" inputmode="email" />
+          <div class="erro" id="msgReenv" style="color:var(--suave)"></div>
+          <div class="linha-btn"><button class="btn sec peq" id="reenviar">✉️ Mandar o código de novo</button></div></details>
+      </section>
+      <section class="folha">
+        <h2>Ainda não tem o seu?</h2>
+        <p class="escrita">Até 50 amigos escrevendo, cada um com a sua letra, num caderno que é a sua cara.</p>
+        <p class="sub">O caderno fica aberto para os amigos escreverem por 6 meses e continua guardado para você ler. Para quem tem 16 anos ou mais.</p>
+        <div class="linha-btn">${COMPRA_URL ? `<a class="btn" href="${COMPRA_URL}" target="_blank" rel="noopener">💜 Comprar o meu caderno</a>` : '<span class="sub"><b>Em breve à venda.</b></span>'}
+          <a class="btn sec" href="${linkAmostra}">📖 Ver a amostra</a></div>
+      </section>`;
+    const bt = document.getElementById('usarCod');
+    bt.onclick = async () => {
+      const c = document.getElementById('codCompra').value.trim().toUpperCase(), er = document.getElementById('erroCod');
+      er.textContent = ''; if (!c) return (er.textContent = 'Digite o código.');
+      bt.disabled = true;
+      try { await api('/compra/verificar', { method: 'POST', body: JSON.stringify({ compra: c }) }); history.replaceState(null, '', '/caderno?compra=' + encodeURIComponent(c)); formCriar(c); }
+      catch (e) { er.textContent = e.message; bt.disabled = false; }
+    };
+    document.getElementById('reenviar').onclick = async (ev) => {
+      const em = document.getElementById('emailReenv').value.trim(), m = document.getElementById('msgReenv');
+      if (!em.includes('@')) return (m.textContent = 'Digite o e-mail da compra.');
+      ev.target.disabled = true;
+      try { const r = await api('/compra/reenviar', { method: 'POST', body: JSON.stringify({ email: em }) }); m.textContent = r.msg; } catch (e) { m.textContent = e.message; }
+    };
+  }
+  function formCriar(compra) {
+    tema('lilas');
+    $app.innerHTML = capaVenda + meusHTML() + `
       <section class="folha">
         <h2>1. O seu caderno</h2>
         <label class="campo" for="dona">Seu nome</label><input type="text" id="dona" maxlength="40" placeholder="Júlia" />
@@ -373,6 +431,8 @@
         <label class="campo">Cor da capa</label>
         <div class="temas">${[['lilas', '#8e6cc9'], ['rosa', '#e2729c'], ['azul', '#4f8fd6'], ['dourado', '#d6a64a'], ['verde', '#4fae8a']]
           .map(([t, c], k) => `<button type="button" data-t="${t}" aria-pressed="${k === 0}" style="background:${c}" aria-label="${t}"></button>`).join('')}</div>
+        <label class="campo">Letra do título</label>
+        ${seletorLetra('caveat', 'Caderno da Ju')}
       </section>
       <section class="folha">
         <h2>2. As perguntas</h2>
@@ -397,7 +457,8 @@
         <div class="linha-btn"><button class="btn" id="criar">📒 Criar meu caderno</button></div>
       </section>`;
     crescer($app);
-    let temaSel = 'lilas';
+    let temaSel = 'lilas', letraSel = 'caveat';
+    ligarLetras($app, (l) => (letraSel = l));
     $app.querySelectorAll('.temas button').forEach((b) => b.onclick = () => {
       temaSel = b.dataset.t; tema(temaSel); $app.querySelectorAll('.temas button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     });
@@ -433,7 +494,7 @@
         dona: document.getElementById('dona').value.trim(), titulo: document.getElementById('titulo').value.trim(), tema: temaSel,
         visibilidade: $app.querySelector('input[name=vis]:checked').value, perguntas,
         convidados: document.getElementById('convidados').value.split('\n').map((s) => s.trim()).filter(Boolean),
-        maior16: document.getElementById('maior16').checked,
+        maior16: document.getElementById('maior16').checked, fonte: letraSel, compra,
       };
       if (!corpo.dona || !corpo.titulo) return (erro.textContent = 'Escreva o seu nome e o nome do caderno.');
       if (!corpo.perguntas.length) return (erro.textContent = 'Escolha ou escreva pelo menos uma pergunta.');
@@ -452,7 +513,7 @@
   function folhaAmigo(p, cad, dona, n) {
     const blocos = cad.perguntas.filter((x) => p.respostas[x.id])
       .map((x) => `<div class="resp"><div class="q">${esc(x.texto)}</div><div class="escrita">${esc(p.respostas[x.id])}</div></div>`).join('');
-    return `<section class="folha pagina ${p.oculta ? 'oculta' : ''}" data-id="${p.id}">
+    return `<section class="folha pagina ${p.oculta ? 'oculta' : ''}" data-id="${p.id}" data-letra="${letraOk(p.fonte)}">
       <div class="quem">${esc(p.nome)}</div>${p.apelido ? `<div class="apelido">apelido: <b class="mao" style="font-size:22px">${esc(p.apelido)}</b></div>` : ''}
       ${p.oculta ? `<p class="sub">🙈 Página escondida${dona ? ' (só você vê)' : ''}</p>` : ''}
       ${blocos || '<p class="vazio">Sem respostas.</p>'}
@@ -499,7 +560,8 @@
         <ul class="convites">${cv.convites.map((c) => `<li><span><b>${esc(c.nome)}</b> <span class="selo ${c.respondeu ? 'sim' : ''}">${c.respondeu ? '✔ escreveu' : 'ainda não'}</span></span>
           <span class="linha-btn" style="margin:0">${AMOSTRA ? (c.convite === AM_VOCE ? `<a class="btn peq" href="/caderno?c=AMOSTRA&i=${AM_VOCE}">✍️ Escrever como convidado</a>` : '') : `<a class="btn zap peq" target="_blank" rel="noopener" href="${zap(`Oi, ${c.nome}! 💜 Escreve uma página no meu Caderno de Recordações? É rapidinho: ${linkConvite(COD, c.convite)}`)}">WhatsApp</a>
           <button class="btn sec peq" data-copiar="${esc(linkConvite(COD, c.convite))}">Copiar link</button>`}</span></li>`).join('') || '<li class="vazio">Nenhum convidado ainda.</li>'}</ul>
-        <div ${AMOSTRA ? 'hidden' : ''}><label class="campo" for="novos">Convidar mais gente (um nome por linha)</label>
+        <p class="prazo">${cad.aberto ? `🗓️ Aberto para os amigos escreverem até <b>${esc(cad.aberto_ate)}</b>. Depois disso o caderno continua guardado para você ler.` : `🔒 O caderno ficou aberto até ${esc(cad.aberto_ate)}. Agora ele está guardado só para leitura.`}</p>
+        <div ${AMOSTRA || !cad.aberto ? 'hidden' : ''}><label class="campo" for="novos">Convidar mais gente (um nome por linha)</label>
         <textarea id="novos"></textarea>
         <div class="erro" id="erroConv"></div>
         <div class="linha-btn"><button class="btn peq" id="convidar">＋ Convidar</button></div></div>
@@ -536,6 +598,9 @@
     pags.push(capaHTML(cad, eu.respondeu ? '✏️ sua página' : `para ${esc(eu.nome)} 💌`));
     pags.push(`<section class="folha"><h2>${eu.respondeu ? 'Sua página' : AMOSTRA ? 'Oi! Esta página é sua 👋' : `Oi, ${esc(eu.nome)}!`}</h2>
       <p class="sub">${eu.respondeu ? 'Você já escreveu. Pode mudar o que quiser e salvar de novo no final.' : `A ${esc(cad.dona)} te convidou para escrever uma página no caderno dela. Vire as páginas e responda o que quiser, sem pressa.`}</p>
+      ${cad.aberto ? '' : `<div class="aviso">🔒 Este caderno ficou aberto até ${esc(cad.aberto_ate)}. Agora ele está guardado só para leitura.</div>`}
+      <label class="campo">Escolha a sua letra</label>
+      ${seletorLetra(letraOk(eu.minha?.fonte), esc(eu.nome))}
       <label class="campo">Seu nome</label><div class="fixo">${esc(eu.nome)}</div>
       <small class="dica">O nome vem do convite e não pode ser mudado.</small>
       <label class="campo" for="apelido">Apelido (se quiser)</label><input type="text" id="apelido" maxlength="40" value="${esc(eu.minha?.apelido || '')}" />
@@ -554,14 +619,18 @@
         ${eu.respondeu && cad.visibilidade === 'todos' ? '<button class="btn sec" id="ler">📖 Folhear o caderno</button>' : ''}</div></section>`);
     $app.innerHTML = (AMOSTRA ? faixaAmostra('Agora você é o <b>convidado</b>. Vire as páginas e responda: é assim que seus amigos vão escrever no seu caderno. Nada aqui é salvo de verdade.') : '') + '<div id="caderno"></div>';
     const box = document.getElementById('caderno');
+    let letra = letraOk(eu.minha?.fonte);
+    box.dataset.letra = letra;
     livro(box, pags, { inicio: 1 });
     crescer(box);
+    ligarLetras(box, (l) => { letra = l; box.dataset.letra = l; box.querySelectorAll('textarea').forEach((t) => t.dispatchEvent(new Event('input'))); });
+    if (!cad.aberto) { const be = document.getElementById('enviar'); be.disabled = true; be.textContent = '🔒 Caderno fechado'; }
     const bl = document.getElementById('ler'); if (bl) bl.onclick = () => folhear();
     document.getElementById('enviar').onclick = async (ev) => {
       const erro = document.getElementById('erro'); erro.textContent = '';
       if (!document.getElementById('maior16').checked) return (erro.textContent = 'O Caderno de Recordações é para quem tem 16 anos ou mais.');
       const respostas = {}; box.querySelectorAll('textarea[data-id]').forEach((t) => { if (t.value.trim()) respostas[t.dataset.id] = t.value.trim(); });
-      const corpo = { convite: CONV, apelido: document.getElementById('apelido').value.trim(), respostas, recado: document.getElementById('recado').value.trim(), maior16: true };
+      const corpo = { convite: CONV, apelido: document.getElementById('apelido').value.trim(), respostas, recado: document.getElementById('recado').value.trim(), maior16: true, fonte: letra };
       if (!Object.keys(respostas).length && !corpo.recado) return (erro.textContent = 'Responda pelo menos uma pergunta (vire as páginas para trás).');
       ev.target.disabled = true; ev.target.textContent = 'Guardando…';
       try {
