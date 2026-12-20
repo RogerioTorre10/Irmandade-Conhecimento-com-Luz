@@ -1,11 +1,15 @@
-// /assets/js/sala-equipe.js — Sala da Equipe (Rogério + Claude + ChatGPT)
+// /assets/js/sala-equipe.js — Sala da Equipe / Roda de Conversa (Rogério + Elo, Lumen, Arian e Zion)
 ;(() => {
 'use strict';
 const API = (window.APP_CONFIG?.API_BASE || 'https://lumen-backend-api.onrender.com/api').replace(/\/$/, '') + '/sala';
 const CHAVE = 'ICL_ADMIN_SECRET_SESSION';
 const $ = (s) => document.querySelector(s);
-const st = { secret: '', conversa: null, msgs: [], ocupado: false, conversas: [] };
-const NOME = { claude: 'Claude', chatgpt: 'ChatGPT' };
+const st = { secret: '', conversa: null, msgs: [], ocupado: false, conversas: [], parar: false,
+  ordem: ['claude', 'chatgpt', 'gemini', 'grok'], ligados: {} };
+const NOME = { claude: 'Elo', chatgpt: 'Lumen', gemini: 'Arian', grok: 'Zion' };
+const EMOJI = { claude: '🧡', chatgpt: '💚', gemini: '💜', grok: '💙' };
+const IA = (a) => a in NOME;
+const ativos = () => st.ordem.filter((q) => st.ligados[q]);
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Markdown simples e seguro (escapa tudo antes)
@@ -47,8 +51,12 @@ async function api(caminho, corpo, metodo) {
 async function carregarLista() {
   const d = await api('/conversas');
   st.conversas = d.conversas || [];
+  if (Array.isArray(d.ordem)) st.ordem = d.ordem;
+  if (d.nomes) Object.assign(NOME, d.nomes);
+  st.ligados = d.ligados || {};
   const lig = (ok) => `<i class="dot" style="background:${ok ? '#75d9a2' : '#f18484'}"></i>`;
-  $('#info').innerHTML = `${lig(d.ligados?.claude)}Claude · ${esc(d.modelos?.claude)}<br>${lig(d.ligados?.chatgpt)}ChatGPT · ${esc(d.modelos?.chatgpt)}<br>Hoje: ${d.uso_hoje}/${d.limite_dia} perguntas`;
+  $('#info').innerHTML = st.ordem.map((q) => `${lig(st.ligados[q])}${EMOJI[q] || ''} ${esc(NOME[q] || q)} · ${esc(d.modelos?.[q] || '')}`).join('<br>')
+    + `<br>Hoje: ${d.uso_hoje}/${d.limite_dia} perguntas` + (d.limite_vezes ? ` · ${d.vezes_hoje}/${d.limite_vezes} falas na roda` : '');
   $('#lista').innerHTML = st.conversas.length ? st.conversas.map((c) => `<button class="conv ${c.id === st.conversa ? 'ativa' : ''}" data-id="${c.id}">${esc(c.titulo)}<small>${hora(c.atualizado_em)} · ${c.perguntas} pergunta${c.perguntas == 1 ? '' : 's'}</small></button>`).join('') : '<p class="sub" style="padding:10px">Nenhuma conversa ainda.</p>';
   document.querySelectorAll('.conv').forEach((b) => b.addEventListener('click', () => abrir(Number(b.dataset.id))));
 }
@@ -72,29 +80,40 @@ function nova() {
 // ---------------------------------------------------------------- conversa
 function cartao(m) {
   if (!m) return '<div></div>';
-  if (m.pensando) return `<div class="ia ${m.autor} pensando"><div class="q">${NOME[m.autor]}</div><div class="txt">pensando</div></div>`;
-  return `<div class="ia ${m.autor} ${m.erro ? 'erro' : ''}"><div class="q"><span>${NOME[m.autor]}${m.tipo === 'debate' ? ' · comenta' : ''}</span><small>${hora(m.criado_em)} <button class="copiar" data-copiar="${m.id}">copiar</button></small></div><div class="txt">${md(m.texto)}</div></div>`;
+  const nome = `${EMOJI[m.autor] || ''} ${esc(NOME[m.autor] || m.autor)}`;
+  if (m.pensando) return `<div class="ia ${m.autor} pensando"><div class="q">${nome}</div><div class="txt">${m.tipo === 'roda' ? 'pensando na sua vez' : 'pensando'}</div></div>`;
+  return `<div class="ia ${m.autor} ${m.erro ? 'erro' : ''}"><div class="q"><span>${nome}${m.tipo === 'debate' ? ' · comenta' : ''}</span><small>${hora(m.criado_em)} <button class="copiar" data-copiar="${m.id}">copiar</button></small></div><div class="txt">${md(m.texto)}</div></div>`;
 }
 function render() {
   const f = $('#fala');
   if (!st.msgs.length) {
-    f.innerHTML = `<div class="vazio"><b>A equipe está reunida.</b>Escreva uma pergunta, uma ideia ou um texto para revisar. O Claude e o ChatGPT respondem lado a lado. Depois, toque em <b style="display:inline;font-size:inherit">Debater</b> para um comentar a resposta do outro.</div>`;
+    f.innerHTML = `<div class="vazio"><b>A equipe está reunida.</b>Escreva uma pergunta, uma ideia ou um texto para revisar. Elo, Lumen, Arian e Zion respondem lado a lado. Depois, toque em <b style="display:inline;font-size:inherit">Debater</b> para cada um comentar os outros, ou abra uma <b style="display:inline;font-size:inherit">Roda livre</b> para conversarem entre si, um de cada vez.</div>`;
     return;
   }
   let html = '', i = 0;
   const ms = st.msgs;
   while (i < ms.length) {
     const m = ms[i];
-    if (m.autor === 'rogerio') { html += `<div class="eu"><div class="q">Você · ${hora(m.criado_em)}</div>${esc(m.texto)}</div>`; i++; continue; }
-    // agrupa a rodada (resposta ou debate) das duas IAs
-    const grupo = { claude: null, chatgpt: null }, tipo = m.tipo;
+    if (m.autor === 'rogerio') {
+      const tema = m.tipo === 'roda';
+      html += `<div class="eu ${tema ? 'tema' : ''}"><div class="q">${tema ? '🔄 Você abriu uma Roda livre' : 'Você'} · ${hora(m.criado_em)}</div>${esc(m.texto)}</div>`;
+      i++; continue;
+    }
+    if (m.tipo === 'roda') {
+      // Roda livre: cada um fala na sua vez, em sequência
+      html += '<div class="rotulo roda">Roda livre</div>';
+      while (i < ms.length && ms[i].autor !== 'rogerio' && ms[i].tipo === 'roda') { html += `<div class="roda">${cartao(ms[i])}</div>`; i++; }
+      continue;
+    }
+    // agrupa a rodada (resposta ou debate) das IAs, lado a lado
+    const grupo = {}, tipo = m.tipo;
     while (i < ms.length && ms[i].autor !== 'rogerio' && ms[i].tipo === tipo && !grupo[ms[i].autor]) { grupo[ms[i].autor] = ms[i]; i++; }
-    if (tipo === 'debate') html += '<div class="rotulo">Debate · um comenta o outro</div>';
-    html += `<div class="par">${cartao(grupo.claude)}${cartao(grupo.chatgpt)}</div>`;
+    if (tipo === 'debate') html += '<div class="rotulo">Debate · cada um comenta os outros</div>';
+    html += `<div class="par">${st.ordem.filter((q) => grupo[q]).map((q) => cartao(grupo[q])).join('')}</div>`;
   }
   const ult = ms[ms.length - 1];
   if (!st.ocupado && ult && ult.autor !== 'rogerio' && !ult.pensando && ult.tipo === 'resposta') {
-    html += `<div class="acoes"><button class="btn" id="debater">⚖️ Debater: um comenta o outro</button></div>`;
+    html += `<div class="acoes"><button class="btn" id="debater">⚖️ Debater: cada um comenta os outros</button></div>`;
   }
   f.innerHTML = html;
   f.querySelectorAll('[data-copiar]').forEach((b) => b.addEventListener('click', () => {
@@ -106,7 +125,7 @@ function render() {
 }
 
 function ocupar(sim) {
-  st.ocupado = sim; $('#enviar').disabled = sim; $('#texto').disabled = sim;
+  st.ocupado = sim; $('#enviar').disabled = sim; $('#texto').disabled = sim; $('#roda').disabled = sim; $('#rodadas').disabled = sim;
 }
 
 async function enviar() {
@@ -115,7 +134,7 @@ async function enviar() {
   ocupar(true);
   const agora = new Date().toISOString();
   st.msgs.push({ autor: 'rogerio', texto: t, criado_em: agora, tipo: 'pergunta' },
-    { autor: 'claude', pensando: true, tipo: 'resposta' }, { autor: 'chatgpt', pensando: true, tipo: 'resposta' });
+    ...ativos().map((q) => ({ autor: q, pensando: true, tipo: 'resposta' })));
   $('#texto').value = ''; render();
   try {
     const d = await api('/enviar', { texto: t, conversa_id: st.conversa });
@@ -133,13 +152,56 @@ async function enviar() {
 async function debater() {
   if (st.ocupado || !st.conversa) return;
   ocupar(true);
-  st.msgs.push({ autor: 'claude', pensando: true, tipo: 'debate' }, { autor: 'chatgpt', pensando: true, tipo: 'debate' });
+  st.msgs.push(...ativos().map((q) => ({ autor: q, pensando: true, tipo: 'debate' })));
   render();
   try {
     const d = await api('/debater', { conversa_id: st.conversa });
     st.msgs = st.msgs.filter((m) => !m.pensando); st.msgs.push(...d.mensagens);
   } catch (e) { st.msgs = st.msgs.filter((m) => !m.pensando); alert(e.message); }
   finally { ocupar(false); render(); }
+}
+
+// ---------------------------------------------------------------- Roda livre
+async function roda() {
+  if (st.ocupado) return;
+  const tema = $('#texto').value.trim();
+  if (!tema && !st.conversa) { alert('Escreva um tema para abrir a Roda livre (ou abra uma conversa para continuar).'); return; }
+  const voltas = Number($('#rodadas').value) || 1;
+  ocupar(true); st.parar = false;
+  $('#parar').classList.remove('hidden');
+  try {
+    if (tema) {
+      const d = await api('/roda', { tema, conversa_id: st.conversa });
+      if (!st.conversa) { st.conversa = d.conversa_id; $('#titulo').textContent = tema.slice(0, 70); }
+      st.msgs.push(...d.mensagens); $('#texto').value = ''; render();
+    }
+    const fila = ativos();
+    const total = fila.length * voltas;
+    let n = 0;
+    for (let v = 0; v < voltas && !st.parar; v++) {
+      for (const quem of fila) {
+        if (st.parar) break;
+        n++;
+        $('#progresso').textContent = `Volta ${v + 1} de ${voltas} · vez de ${NOME[quem]} (${n}/${total})`;
+        st.msgs.push({ autor: quem, pensando: true, tipo: 'roda' }); render();
+        try {
+          const d = await api('/vez', { conversa_id: st.conversa, quem });
+          st.msgs = st.msgs.filter((m) => !m.pensando); st.msgs.push(...d.mensagens);
+        } catch (e) {
+          st.msgs = st.msgs.filter((m) => !m.pensando);
+          if (e.status === 429 || e.status === 403) { alert(e.message); st.parar = true; }
+        }
+        render();
+      }
+    }
+    $('#progresso').textContent = st.parar ? 'Roda interrompida por você.' : 'Roda concluída.';
+  } catch (e) {
+    st.msgs = st.msgs.filter((m) => !m.pensando);
+    alert(e.status === 403 ? 'Chave inválida.' : e.message);
+  } finally {
+    $('#parar').classList.add('hidden'); ocupar(false); render(); carregarLista().catch(() => {});
+    setTimeout(() => { if (!st.ocupado) $('#progresso').textContent = ''; }, 6000);
+  }
 }
 
 // ---------------------------------------------------------------- acesso
@@ -166,6 +228,8 @@ $('#enviar').addEventListener('click', enviar);
 $('#texto').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); enviar(); } });
 $('#texto').addEventListener('input', (e) => { e.target.style.height = 'auto'; e.target.style.height = Math.min(200, e.target.scrollHeight) + 'px'; });
 $('#nova').addEventListener('click', nova);
+$('#roda').addEventListener('click', roda);
+$('#parar').addEventListener('click', () => { st.parar = true; $('#progresso').textContent = 'Parando depois desta fala…'; });
 $('#sair').addEventListener('click', sair);
 $('#menu').addEventListener('click', () => $('#lado').classList.toggle('aberto'));
 const salvo = sessionStorage.getItem(CHAVE);
